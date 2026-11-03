@@ -23,14 +23,15 @@ model User {
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
-  role          Role           @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  orders        Order[]
-  wallet        Wallet?
-  reviews       Review[]
-  notifications Notification[]
-  activityLogs  ActivityLog[]
-  deposits      Deposit[]
-  refunds       Refund[]
+  role            Role             @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  orders          Order[]
+  wallet          Wallet?
+  reviews         Review[]
+  notifications   Notification[]
+  activityLogs    ActivityLog[]
+  userPermissions UserPermission[]
+  deposits        Deposit[]
+  refunds         Refund[]
 
   @@index([roleId])
   @@map("users")
@@ -54,6 +55,7 @@ model Permission {
   description String?
 
   roles RolePermission[]
+  users UserPermission[]
 
   @@map("permissions")
 }
@@ -513,4 +515,17 @@ model SystemSetting {
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
   @@map("system_settings")
+}
+
+model UserPermission {
+  userId       String   @map("user_id") @db.Uuid
+  permissionId Int      @map("permission_id")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@index([permissionId])
+  @@map("user_permissions")
 }
