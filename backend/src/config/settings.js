@@ -18,6 +18,13 @@ export const settings = {
   jwtSecret: required('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
   sessionCookieName: 'syncora_session',
+  digiflazz: {
+    mode: process.env.DIGIFLAZZ_MODE ?? 'mock',
+    baseUrl: process.env.DIGIFLAZZ_BASE_URL ?? 'https://api.digiflazz.com',
+    username: process.env.DIGIFLAZZ_USERNAME,
+    apiKey: process.env.DIGIFLAZZ_API_KEY,
+    webhookSecret: required('DIGIFLAZZ_WEBHOOK_SECRET'),
+  },
   npay: {
     mode: process.env.NPAY_MODE ?? 'mock',
     baseUrl: process.env.NPAY_BASE_URL ?? 'https://npay.nidalop.my.id',
@@ -40,4 +47,14 @@ if (settings.npay.mode === 'live' && (!settings.npay.licenseKey || !settings.npa
 }
 if (settings.isProduction && settings.npay.mode === 'mock') {
   throw new Error('Mode mock NPay tidak boleh dipakai di production');
+}
+
+if (!['mock', 'testing', 'live'].includes(settings.digiflazz.mode)) {
+  throw new Error('DIGIFLAZZ_MODE harus mock, testing, atau live');
+}
+if (settings.digiflazz.mode !== 'mock' && (!settings.digiflazz.username || !settings.digiflazz.apiKey)) {
+  throw new Error('DIGIFLAZZ_USERNAME dan DIGIFLAZZ_API_KEY wajib diisi');
+}
+if (settings.isProduction && settings.digiflazz.mode === 'mock') {
+  throw new Error('Mode mock Digiflazz tidak boleh dipakai di production');
 }

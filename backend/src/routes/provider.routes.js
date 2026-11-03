@@ -1,0 +1,105 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../config/database.js';
+import { digiflazz } from '../integrations/digiflazz.js';
+import { authenticate, requirePermission } from '../middleware/auth.js';
+import { AppError } from '../utils/AppError.js';
+import { audit } from '../utils/audit.js';
+import { idParamSchema } from '../validators/category.validator.js';
+
+const PROVIDER_CODE = 'DIGIFLAZZ';
+const PRICE_CACHE_MS = 5 * 60 * 1000;
+let priceCache = { at: 0, items: null };
+
+const skuSchema = z.strictObject({
+  sku: z.string().trim().regex(/^[A-Za-z0-9_-]{1,100}$/, 'SKU tidak valid').nullable(),
+});
+const fulfillmentSchema = z.strictObject({ fulfillmentType: z.enum(['AUTOMATIC', 'MANUAL']) });
+
+export const providerRouter = Router();
+
+providerRouter.use(authenticate, requirePermission('provider.settings'));
+
+providerRouter.put('/variants/:id/sku', async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { sku } = skuSchema.parse(req.body);
+  const provider = await prisma.provider.findUniqueOrThrow({ where: { code: PROVIDER_CODE } });
+  const variant = await prisma.productVariant.findUnique({ where: { id } });
+  if (!variant) throw new AppError(404, 'Variant tidak ditemukan');
+
+  try {
+    if (sku) {
+      await prisma.providerProduct.upsert({
+        where: { providerId_variantId: { providerId: provider.id, variantId: id } },
+        update: { providerSku: sku, isActive: true },
+        create: { providerId: provider.id, variantId: id, providerSku: sku },
+      });
+    } else {
+      await prisma.providerProduct.deleteMany({ where: { providerId: provider.id, variantId: id } });
+    }
+  } catch (error) {
+    if (error.code === 'P2002') throw new AppError(409, 'SKU ini sudah dipakai variant lain');
+    throw error;
+  }
+  await audit(req, 'provider.sku.update', 'variant', id, { sku });
+  res.json({ variantId: id, sku });
+});
+
+providerRouter.patch('/products/:id/fulfillment', async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { fulfillmentType } = fulfillmentSchema.parse(req.body);
+  const product = await prisma.product.findUnique({
+    where: { id },
+    include: {
+      variants: {
+        where: { isActive: true },
+        include: { providerProducts: { where: { isActive: true, provider: { code: PROVIDER_CODE } } } },
+      },
+    },
+  });
+  if (!product) throw new AppError(404, 'Produk tidak ditemukan');
+
+  if (fulfillmentType === 'AUTOMATIC') {
+    const incomplete = product.variants.length === 0 || product.variants.some((variant) => variant.providerProducts.length === 0);
+    if (incomplete) throw new AppError(400, 'Semua nominal aktif harus punya SKU Digiflazz');
+  }
+
+  await prisma.product.update({ where: { id }, data: { fulfillmentType } });
+  await audit(req, 'provider.fulfillment.update', 'product', id, { fulfillmentType });
+  res.json({ productId: id, fulfillmentType });
+});
+
+providerRouter.get('/prices', async (req, res) => {
+  if (!priceCache.items || Date.now() - priceCache.at > PRICE_CACHE_MS) {
+    try {
+      priceCache = { at: Date.now(), items: await digiflazz.priceList() };
+    } catch (error) {
+      console.error('Gagal mengambil daftar harga:', error.message);
+      throw new AppError(503, 'Daftar harga sedang tidak tersedia. Coba lagi beberapa saat lagi.');
+    }
+  }
+  const bySku = new Map(priceCache.items.map((item) => [item.sku, item]));
+  const mappings = await prisma.providerProduct.findMany({
+    where: { provider: { code: PROVIDER_CODE } },
+    include: { variant: { include: { product: { select: { name: true } } } } },
+  });
+
+  res.json({
+    checkedAt: new Date(priceCache.at),
+    items: mappings.map(({ providerSku, variant }) => {
+      const remote = bySku.get(providerSku);
+      const providerPrice = remote?.price ?? null;
+      return {
+        variantId: variant.id,
+        productName: variant.product.name,
+        variantName: variant.name,
+        sku: providerSku,
+        costPrice: variant.costPrice,
+        sellingPrice: variant.sellingPrice,
+        providerPrice,
+        available: remote?.available ?? false,
+        costBelowProvider: providerPrice !== null && variant.costPrice.lessThan(providerPrice),
+      };
+    }),
+  });
+});

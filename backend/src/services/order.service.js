@@ -23,6 +23,7 @@ const itemSelect = {
   unitPrice: true,
   lineTotal: true,
   fulfillmentStatus: true,
+  serialNumber: true,
   createdAt: true,
 };
 
@@ -43,6 +44,7 @@ const orderSelect = {
 
 const adminOrderSelect = {
   ...orderSelect,
+  items: { select: { ...itemSelect, providerMessage: true } },
   user: { select: { id: true, username: true, email: true } },
 };
 
@@ -184,3 +186,4 @@ export async function getAdminOrder(id) {
   if (!order) throw new AppError(404, 'Pesanan tidak ditemukan');
   return order;
 }
+

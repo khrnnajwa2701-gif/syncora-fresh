@@ -1,5 +1,6 @@
 import { app } from './app.js';
 import { settings } from './config/settings.js';
+import { processFulfillmentQueue } from './services/fulfillment.service.js';
 import { reconcilePendingPayments } from './services/payment.service.js';
 
 app.listen(settings.port, (error) => {
@@ -13,4 +14,8 @@ app.listen(settings.port, (error) => {
 
 setInterval(() => {
   reconcilePendingPayments().catch((error) => console.error('Rekonsiliasi pembayaran gagal:', error.message));
+}, 60 * 1000).unref();
+
+setInterval(() => {
+  processFulfillmentQueue().catch((error) => console.error('Antrean pengiriman gagal:', error.message));
 }, 60 * 1000).unref();

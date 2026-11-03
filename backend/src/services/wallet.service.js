@@ -3,6 +3,7 @@ import { prisma } from '../config/database.js';
 import { npay } from '../integrations/npay.js';
 import { AppError } from '../utils/AppError.js';
 import { applyWalletEntry } from './ledger.service.js';
+import { orderEvents } from './orderEvents.js';
 import { syncPayment } from './payment.service.js';
 
 const transactionSelect = {
@@ -53,6 +54,12 @@ export async function getWallet(userId, { page, limit }) {
 }
 
 export async function payOrderWithWallet(userId, orderId) {
+  const result = await payOrderInTransaction(userId, orderId);
+  orderEvents.emit('paid', orderId);
+  return result;
+}
+
+async function payOrderInTransaction(userId, orderId) {
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findFirst({ where: { id: orderId, userId } });
     if (!order) throw new AppError(404, 'Pesanan tidak ditemukan');
@@ -237,12 +244,12 @@ export async function refundOrder(req, orderId, reason) {
     await tx.payment.updateMany({ where: { orderId, status: 'PAID' }, data: { status: 'REFUNDED' } });
     await tx.activityLog.create({
       data: {
-        actorId: req.user.id,
+        actorId: req?.user?.id,
         action: 'order.refund',
         entityType: 'order',
         entityId: orderId,
         metadata: { refundId: refund.id },
-        ipAddress: req.ip,
+        ipAddress: req?.ip,
       },
     });
     return refund;
@@ -259,3 +266,4 @@ export async function reconcileWallets() {
     HAVING w.balance <> COALESCE(SUM(CASE WHEN t.type = 'CREDIT' THEN t.amount ELSE -t.amount END), 0)`;
   return { checked: await prisma.wallet.count(), mismatches };
 }
+

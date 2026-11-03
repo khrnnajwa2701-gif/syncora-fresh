@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { authenticate, requirePermission } from '../middleware/auth.js';
+import { z } from 'zod';
+import { resolveManualItem } from '../services/fulfillment.service.js';
 import * as service from '../services/order.service.js';
 import * as payments from '../services/payment.service.js';
 import * as wallet from '../services/wallet.service.js';
@@ -82,9 +84,22 @@ adminOrderRouter.post('/:id/refund', requirePermission('refund.process'), async 
   res.status(201).json({ refund: await wallet.refundOrder(req, id, reason) });
 });
 
+const resolveSchema = z.strictObject({
+  status: z.enum(['SUCCESS', 'FAILED']),
+  serialNumber: z.string().trim().max(200).optional(),
+});
+const itemParamSchema = z.object({ id: z.uuid(), itemId: z.uuid() });
+
+adminOrderRouter.post('/:id/items/:itemId/resolve', requirePermission('order.update'), async (req, res) => {
+  const { id, itemId } = itemParamSchema.parse(req.params);
+  await resolveManualItem(req, id, itemId, resolveSchema.parse(req.body));
+  res.json({ order: await service.getAdminOrder(id) });
+});
+
 adminOrderRouter.get('/:id', async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   res.json({ order: await service.getAdminOrder(id) });
 });
+
 
 

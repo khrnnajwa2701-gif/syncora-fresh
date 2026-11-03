@@ -4,6 +4,7 @@ import { settings } from '../config/settings.js';
 import { npay } from '../integrations/npay.js';
 import { AppError } from '../utils/AppError.js';
 import { applyWalletEntry } from './ledger.service.js';
+import { orderEvents } from './orderEvents.js';
 
 const GATEWAY = 'NPAY';
 const STALE_PLACEHOLDER_MS = 60 * 1000;
@@ -32,6 +33,15 @@ async function findOwnOrder(userId, orderId) {
 }
 
 export async function confirmPaid(paymentId, amount, paidAt, source) {
+  const confirmed = await confirmPaidInTransaction(paymentId, amount, paidAt, source);
+  if (confirmed) {
+    const payment = await prisma.payment.findUniqueOrThrow({ where: { id: paymentId } });
+    if (payment.orderId) orderEvents.emit('paid', payment.orderId);
+  }
+  return confirmed;
+}
+
+async function confirmPaidInTransaction(paymentId, amount, paidAt, source) {
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
 
@@ -267,4 +277,5 @@ export async function handleNpayWebhook(rawBody, signature) {
     throw error;
   }
 }
+
 
