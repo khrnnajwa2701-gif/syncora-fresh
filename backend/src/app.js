@@ -6,6 +6,7 @@ import { settings } from './config/settings.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
+import { adminOrderRouter, orderRouter } from './routes/order.routes.js';
 import { adminCategoryRouter, publicCategoryRouter } from './routes/category.routes.js';
 import { adminProductRouter, publicProductRouter } from './routes/product.routes.js';
 
@@ -29,10 +30,13 @@ app.use('/api/categories', publicCategoryRouter);
 app.use('/api/admin/categories', adminCategoryRouter);
 app.use('/api/products', publicProductRouter);
 app.use('/api/admin/products', adminProductRouter);
+app.use('/api/orders', orderRouter);
+app.use('/api/admin/orders', adminOrderRouter);
 app.use('/api/admin', adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
+
 
 
 
