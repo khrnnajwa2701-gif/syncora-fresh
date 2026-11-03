@@ -24,3 +24,13 @@ Website: http://localhost:5173
 ## Catatan keamanan
 
 Data rahasia hanya disimpan di backend/.env. File tersebut tidak boleh masuk GitHub.
+
+## Database
+
+Buat database PostgreSQL `syncora_v2`, isi `DATABASE_URL` di `backend/.env`, lalu jalankan dari folder `backend`:
+
+    npx prisma migrate deploy
+    npx prisma generate
+    npm run db:seed
+    node --env-file=.env scripts/check-db.js
+    node --env-file=.env scripts/verify-db.js
