@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { NotificationLink } from '../components/NotificationLink.jsx';
+import { useApiData } from '../hooks/useApiData.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
@@ -9,6 +10,9 @@ const navClass = ({ isActive }) =>
 export function CustomerLayout() {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
+  const { data: publicData } = useApiData('/public/settings');
+  const storeName = publicData?.settings.storeName ?? 'SYNCORA';
+  const contact = publicData?.settings.supportContact;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -24,12 +28,18 @@ export function CustomerLayout() {
             <NavLink to="/produk" className={navClass}>
               Semua produk
             </NavLink>
+            <NavLink to="/cek-transaksi" className={navClass}>
+              Cek transaksi
+            </NavLink>
             <NavLink to="/bantuan" className={navClass}>
               Bantuan
             </NavLink>
             {user && <NotificationLink className={navClass} />}
             {user?.role === 'BUYER' && (
               <>
+              <NavLink to="/akun" className={navClass}>
+                Akun
+              </NavLink>
               <NavLink to="/saldo" className={navClass}>
                 Saldo
               </NavLink>
@@ -66,11 +76,12 @@ export function CustomerLayout() {
         <Outlet />
       </main>
       <footer className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted">SYNCORA, toko produk digital.</p>
+        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted">{storeName}, toko produk digital.{contact ? ` Bantuan: ${contact}` : null}</p>
       </footer>
     </div>
   );
 }
+
 
 
 

@@ -5,7 +5,9 @@ import { RequireStaff } from './components/RequireStaff.jsx';
 import { AdminLayout } from './layouts/AdminLayout.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
 import { ActivityLogPage } from './pages/admin/ActivityLogPage.jsx';
+import { AdminDepositsPage } from './pages/admin/AdminDepositsPage.jsx';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage.jsx';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage.jsx';
 import { AdminReviewsPage } from './pages/admin/AdminReviewsPage.jsx';
 import { AdminVouchersPage } from './pages/admin/AdminVouchersPage.jsx';
 import { ReportsPage } from './pages/admin/ReportsPage.jsx';
@@ -13,7 +15,9 @@ import { CategoriesPage } from './pages/admin/CategoriesPage.jsx';
 import { DashboardPage } from './pages/admin/DashboardPage.jsx';
 import { ProductsPage } from './pages/admin/ProductsPage.jsx';
 import { UsersPage } from './pages/admin/UsersPage.jsx';
+import { BuyerDashboardPage } from './pages/customer/BuyerDashboardPage.jsx';
 import { CatalogPage } from './pages/customer/CatalogPage.jsx';
+import { CheckTransactionPage } from './pages/customer/CheckTransactionPage.jsx';
 import { HomePage } from './pages/customer/HomePage.jsx';
 import { FaqPage } from './pages/customer/FaqPage.jsx';
 import { LoginPage } from './pages/customer/LoginPage.jsx';
@@ -21,6 +25,7 @@ import { NotificationsPage } from './pages/customer/NotificationsPage.jsx';
 import { NotFoundPage } from './pages/customer/NotFoundPage.jsx';
 import { OrderDetailPage } from './pages/customer/OrderDetailPage.jsx';
 import { OrdersPage } from './pages/customer/OrdersPage.jsx';
+import { ProfilePage } from './pages/customer/ProfilePage.jsx';
 import { RegisterPage } from './pages/customer/RegisterPage.jsx';
 import { WalletPage } from './pages/customer/WalletPage.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
@@ -30,12 +35,17 @@ function App() {
     <Routes>
       <Route path="admin" element={<RequireStaff><AdminLayout /></RequireStaff>}>
         <Route index element={<DashboardPage />} />
+        <Route path="akun" element={<RequireAuth><BuyerDashboardPage /></RequireAuth>} />
+        <Route path="profil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+        <Route path="cek-transaksi" element={<CheckTransactionPage />} />
         <Route path="bantuan" element={<FaqPage />} />
         <Route path="notifikasi" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
         <Route path="pesanan" element={<RequirePermission permission="order.read"><AdminOrdersPage /></RequirePermission>} />
         <Route path="produk" element={<RequirePermission permission="product.read"><ProductsPage /></RequirePermission>} />
         <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
+        <Route path="deposit" element={<RequirePermission permission="deposit.read"><AdminDepositsPage /></RequirePermission>} />
+        <Route path="pengaturan" element={<RequirePermission permission="system.settings"><AdminSettingsPage /></RequirePermission>} />
         <Route path="voucher" element={<RequirePermission permission="voucher.manage"><AdminVouchersPage /></RequirePermission>} />
         <Route path="review" element={<RequirePermission permission="review.manage"><AdminReviewsPage /></RequirePermission>} />
         <Route path="laporan" element={<RequirePermission permission="report.read"><ReportsPage /></RequirePermission>} />
@@ -44,6 +54,9 @@ function App() {
       </Route>
       <Route element={<CustomerLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="akun" element={<RequireAuth><BuyerDashboardPage /></RequireAuth>} />
+        <Route path="profil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
+        <Route path="cek-transaksi" element={<CheckTransactionPage />} />
         <Route path="bantuan" element={<FaqPage />} />
         <Route path="notifikasi" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
@@ -60,6 +73,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
