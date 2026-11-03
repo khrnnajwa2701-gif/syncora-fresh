@@ -1,0 +1,47 @@
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth.js';
+import { useTheme } from '../hooks/useTheme.js';
+
+const menu = [{ to: '/admin', label: 'Dashboard', end: true }];
+
+const menuClass = ({ isActive }) =>
+  `rounded px-3 py-2 text-sm font-medium ${isActive ? 'bg-surface-2 text-accent' : 'text-muted hover:text-text'}`;
+
+export function AdminLayout() {
+  const { user, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+
+  return (
+    <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
+      <aside className="border-b border-line bg-surface p-4 md:border-b-0 md:border-r">
+        <Link to="/admin" className="font-display text-2xl font-bold tracking-wide text-accent">
+          SYNCORA
+        </Link>
+        <p className="mt-1 text-sm text-muted">Panel {user.role === 'OWNER' ? 'Owner' : 'Admin'}</p>
+        <nav aria-label="Menu panel" className="mt-5 flex flex-wrap gap-1 md:flex-col">
+          {menu.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end} className={menuClass}>
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-col">
+        <header className="flex flex-wrap items-center justify-end gap-3 border-b border-line px-4 py-3">
+          <Link to="/" className="text-sm text-muted hover:text-text">
+            Lihat toko
+          </Link>
+          <button type="button" onClick={toggleTheme} className="rounded border border-line px-3 py-1.5 text-sm hover:border-accent">
+            {theme === 'dark' ? 'Mode terang' : 'Mode gelap'}
+          </button>
+          <button type="button" onClick={logout} className="text-sm text-muted hover:text-text">
+            Keluar ({user.username})
+          </button>
+        </header>
+        <main className="flex-1 p-4 md:p-8">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

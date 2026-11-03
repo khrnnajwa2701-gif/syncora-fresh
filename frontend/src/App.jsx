@@ -1,15 +1,25 @@
 import { Route, Routes } from 'react-router-dom';
+import { RequireStaff } from './components/RequireStaff.jsx';
+import { AdminLayout } from './layouts/AdminLayout.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
+import { DashboardPage } from './pages/admin/DashboardPage.jsx';
 import { CatalogPage } from './pages/customer/CatalogPage.jsx';
 import { HomePage } from './pages/customer/HomePage.jsx';
+import { LoginPage } from './pages/customer/LoginPage.jsx';
 import { NotFoundPage } from './pages/customer/NotFoundPage.jsx';
+import { RegisterPage } from './pages/customer/RegisterPage.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
 
 function App() {
   return (
     <Routes>
+      <Route path="admin" element={<RequireStaff><AdminLayout /></RequireStaff>}>
+        <Route index element={<DashboardPage />} />
+      </Route>
       <Route element={<CustomerLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="masuk" element={<LoginPage />} />
+        <Route path="daftar" element={<RegisterPage />} />
         <Route path="produk" element={<CatalogPage />} />
         <Route path="produk/:slug" element={<ProductDetailPage />} />
         <Route path="*" element={<NotFoundPage />} />
@@ -19,4 +29,6 @@ function App() {
 }
 
 export default App;
+
+
 

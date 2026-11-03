@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
 const navClass = ({ isActive }) =>
@@ -6,6 +7,7 @@ const navClass = ({ isActive }) =>
 
 export function CustomerLayout() {
   const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -21,6 +23,15 @@ export function CustomerLayout() {
             <NavLink to="/produk" className={navClass}>
               Semua produk
             </NavLink>
+            {user ? (
+              <button type="button" onClick={logout} className="px-1 py-2 text-sm font-medium text-muted hover:text-text">
+                Keluar ({user.username})
+              </button>
+            ) : (
+              <NavLink to="/masuk" className={navClass}>
+                Masuk
+              </NavLink>
+            )}
             <button
               type="button"
               onClick={toggleTheme}
@@ -40,3 +51,4 @@ export function CustomerLayout() {
     </div>
   );
 }
+
