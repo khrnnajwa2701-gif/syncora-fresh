@@ -3,6 +3,7 @@ import { prisma } from '../config/database.js';
 import { settings } from '../config/settings.js';
 import { npay } from '../integrations/npay.js';
 import { AppError } from '../utils/AppError.js';
+import { applyWalletEntry } from './ledger.service.js';
 
 const GATEWAY = 'NPAY';
 const STALE_PLACEHOLDER_MS = 60 * 1000;
@@ -38,34 +39,50 @@ export async function confirmPaid(paymentId, amount, paidAt, source) {
       throw new AppError(409, 'Nominal pembayaran tidak cocok');
     }
 
+    const paidTime = paidAt ?? new Date();
     const updated = await tx.payment.updateMany({
       where: { id: paymentId, status: { in: ['UNPAID', 'EXPIRED'] } },
-      data: { status: 'PAID', paidAt: paidAt ?? new Date(), qrImage: null },
+      data: { status: 'PAID', paidAt: paidTime, qrImage: null },
     });
     if (updated.count === 0) return false;
 
-    const order = await tx.order.updateMany({
-      where: { id: payment.orderId, orderStatus: 'PENDING', paymentStatus: 'UNPAID' },
-      data: { paymentStatus: 'PAID', orderStatus: 'PAID', paidAt: paidAt ?? new Date() },
-    });
+    let action = 'payment.paid';
 
-    if (order.count === 0) {
-      await tx.order.update({ where: { id: payment.orderId }, data: { paymentStatus: 'PAID', paidAt: paidAt ?? new Date() } });
+    if (payment.depositId) {
+      const deposit = await tx.deposit.findUniqueOrThrow({ where: { id: payment.depositId } });
+      await tx.deposit.update({ where: { id: deposit.id }, data: { status: 'PAID', paidAt: paidTime } });
+      await applyWalletEntry(tx, {
+        userId: deposit.userId,
+        type: 'CREDIT',
+        source: 'DEPOSIT',
+        amount: deposit.amount,
+        depositId: deposit.id,
+        idempotencyKey: `deposit:${deposit.id}`,
+      });
+    } else {
+      const order = await tx.order.updateMany({
+        where: { id: payment.orderId, orderStatus: 'PENDING', paymentStatus: 'UNPAID' },
+        data: { paymentStatus: 'PAID', orderStatus: 'PAID', paidAt: paidTime },
+      });
+      if (order.count === 0) {
+        action = 'payment.paid_needs_review';
+        await tx.order.update({ where: { id: payment.orderId }, data: { paymentStatus: 'PAID', paidAt: paidTime } });
+      }
     }
 
     await tx.activityLog.create({
       data: {
-        action: order.count === 0 ? 'payment.paid_needs_review' : 'payment.paid',
+        action,
         entityType: 'payment',
         entityId: paymentId,
-        metadata: { source, orderId: payment.orderId },
+        metadata: { source, orderId: payment.orderId, depositId: payment.depositId },
       },
     });
     return true;
   });
 }
 
-async function syncPayment(payment) {
+export async function syncPayment(payment) {
   if (!payment.gatewayReference) return;
 
   const remote = await npay.getStatus(payment.gatewayReference);
@@ -76,6 +93,12 @@ async function syncPayment(payment) {
       where: { id: payment.id, status: 'UNPAID' },
       data: { status: 'EXPIRED', qrImage: null },
     });
+    if (payment.depositId) {
+      await prisma.deposit.updateMany({
+        where: { id: payment.depositId, status: 'PENDING' },
+        data: { status: 'EXPIRED' },
+      });
+    }
   }
 }
 
@@ -244,3 +267,4 @@ export async function handleNpayWebhook(rawBody, signature) {
     throw error;
   }
 }
+

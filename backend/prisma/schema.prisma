@@ -386,19 +386,21 @@ model WalletTransaction {
 }
 
 model Deposit {
-  id            String        @id @default(uuid()) @db.Uuid
-  depositNumber String        @unique @map("deposit_number") @db.VarChar(40)
-  userId        String        @map("user_id") @db.Uuid
-  amount        Decimal       @db.Decimal(14, 2)
-  status        DepositStatus @default(PENDING)
-  paidAt        DateTime?     @map("paid_at") @db.Timestamptz
-  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  id             String        @id @default(uuid()) @db.Uuid
+  depositNumber  String        @unique @map("deposit_number") @db.VarChar(40)
+  idempotencyKey String        @map("idempotency_key") @db.VarChar(100)
+  userId         String        @map("user_id") @db.Uuid
+  amount         Decimal       @db.Decimal(14, 2)
+  status         DepositStatus @default(PENDING)
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
   user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
   payments          Payment[]
   walletTransaction WalletTransaction?
 
+  @@unique([userId, idempotencyKey])
   @@index([userId, createdAt])
   @@index([status])
   @@map("deposits")

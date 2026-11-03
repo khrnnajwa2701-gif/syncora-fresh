@@ -10,7 +10,7 @@ const permissions = [
   'dashboard.read', 'user.read', 'user.manage', 'admin.manage',
   'product.read', 'product.create', 'product.update', 'product.delete', 'category.manage',
   'order.read', 'order.update', 'transaction.read',
-  'deposit.read', 'deposit.approve', 'wallet.adjust',
+  'deposit.read', 'deposit.approve', 'wallet.adjust', 'refund.process',
   'voucher.manage', 'review.manage', 'report.read', 'activity_log.read',
   'payment.settings', 'provider.settings', 'system.settings', 'permission.manage',
 ];
@@ -59,3 +59,4 @@ try {
 } finally {
   await prisma.$disconnect();
 }
+
