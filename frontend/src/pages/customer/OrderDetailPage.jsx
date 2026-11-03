@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { PaymentPanel } from '../../components/PaymentPanel.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
@@ -72,9 +73,7 @@ export function OrderDetailPage() {
         <span className="text-accent">{formatRupiah(order.totalAmount)}</span>
       </p>
 
-      {order.paymentStatus === 'UNPAID' && order.orderStatus === 'PENDING' && (
-        <p className="mt-6 rounded border border-line p-4 text-sm">Pembayaran belum tersedia, jadi pesanan ini belum diproses.</p>
-      )}
+      {canCancel && <PaymentPanel order={order} onPaid={reload} />}
       {actionError && <p role="alert" className="mt-4 text-sm font-medium">{actionError}</p>}
       {canCancel && (
         <button type="button" disabled={cancelling} onClick={handleCancel} className="mt-4 rounded border border-line px-4 py-2 text-sm hover:border-accent disabled:opacity-60">
@@ -84,3 +83,4 @@ export function OrderDetailPage() {
     </section>
   );
 }
+
