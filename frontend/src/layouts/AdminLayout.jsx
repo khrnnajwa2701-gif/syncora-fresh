@@ -4,6 +4,7 @@ import { useTheme } from '../hooks/useTheme.js';
 
 const menu = [
   { to: '/admin', label: 'Dashboard', end: true },
+  { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read' },
   { to: '/admin/produk', label: 'Produk', permission: 'product.read' },
   { to: '/admin/kategori', label: 'Kategori', permission: 'category.manage' },
   { to: '/admin/pengguna', label: 'Pengguna', permission: 'user.read' },
@@ -51,6 +52,7 @@ export function AdminLayout() {
     </div>
   );
 }
+
 
 
 

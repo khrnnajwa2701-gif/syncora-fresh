@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { useApiData } from '../../hooks/useApiData.js';
+import { formatRupiah } from '../../utils/format.js';
+import { formatDateTime, orderStatusLabels, paymentMethodLabels, paymentStatusLabels } from '../../utils/orderLabels.js';
+
+const LIMIT = 20;
+
+export function AdminOrdersPage() {
+  const [page, setPage] = useState(1);
+  const [orderStatus, setOrderStatus] = useState('');
+  const [q, setQ] = useState('');
+  const { loading, data, error } = useApiData('/admin/orders', {
+    page,
+    limit: LIMIT,
+    orderStatus: orderStatus || undefined,
+    q: q || undefined,
+  });
+  const totalPages = data ? Math.max(1, Math.ceil(data.pagination.total / LIMIT)) : 1;
+
+  function handleSearch(event) {
+    event.preventDefault();
+    setPage(1);
+    setQ(new FormData(event.currentTarget).get('q').trim());
+  }
+
+  return (
+    <section>
+      <h1 className="font-display text-4xl font-bold">Pesanan</h1>
+
+      <div className="mt-6 flex flex-wrap items-end gap-3">
+        <form onSubmit={handleSearch} role="search" className="flex min-w-64 flex-1 gap-2">
+          <label htmlFor="order-search" className="sr-only">Cari nomor pesanan</label>
+          <input id="order-search" name="q" type="search" placeholder="Cari nomor pesanan" className="min-w-0 flex-1 rounded border border-line bg-surface px-3 py-2 text-text placeholder:text-muted" />
+          <button type="submit" className="rounded bg-accent px-4 py-2 text-sm font-bold text-on-accent">Cari</button>
+        </form>
+        <label className="text-sm font-medium">
+          Status
+          <select
+            value={orderStatus}
+            onChange={(event) => {
+              setPage(1);
+              setOrderStatus(event.target.value);
+            }}
+            className="ml-2 rounded border border-line bg-surface px-3 py-2 text-text"
+          >
+            <option value="">Semua</option>
+            {Object.entries(orderStatusLabels).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {loading && <p className="mt-6 text-muted">Memuat pesanan...</p>}
+      {error && <p role="alert" className="mt-6">{error}</p>}
+      {data && data.orders.length === 0 && <p className="mt-6 text-muted">Pesanan tidak ditemukan.</p>}
+
+      {data && data.orders.length > 0 && (
+        <ul className="mt-6 divide-y divide-line border-y border-line">
+          {data.orders.map((order) => (
+            <li key={order.id} className="flex flex-wrap justify-between gap-x-6 gap-y-2 py-4">
+              <div className="min-w-0">
+                <p className="break-all font-medium">{order.orderNumber}</p>
+                <p className="text-sm text-muted">{order.user.username}, {formatDateTime(order.createdAt)}</p>
+                <ul className="mt-1 text-sm">
+                  {order.items.map((item) => (
+                    <li key={item.id} className="break-all">
+                      {item.productSnapshot.productName}, {item.productSnapshot.variantName}
+                      {Object.values(item.destination).length > 0 && ` (tujuan: ${Object.values(item.destination).join(' / ')})`}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="sm:text-right">
+                <p className="font-bold text-accent">{formatRupiah(order.totalAmount)}</p>
+                <p className="text-sm">{orderStatusLabels[order.orderStatus]}</p>
+                <p className="text-sm text-muted">
+                  {paymentMethodLabels[order.paymentMethod]}, {paymentStatusLabels[order.paymentStatus].toLowerCase()}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {totalPages > 1 && (
+        <nav aria-label="Halaman" className="mt-5 flex items-center gap-4 text-sm">
+          <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="text-accent underline disabled:opacity-50">Sebelumnya</button>
+          <span className="text-muted">Halaman {page} dari {totalPages}</span>
+          <button type="button" disabled={page === totalPages} onClick={() => setPage(page + 1)} className="text-accent underline disabled:opacity-50">Berikutnya</button>
+        </nav>
+      )}
+    </section>
+  );
+}
