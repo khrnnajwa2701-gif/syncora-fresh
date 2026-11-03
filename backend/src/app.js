@@ -6,6 +6,7 @@ import { settings } from './config/settings.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/auth.routes.js';
 import { adminCategoryRouter, publicCategoryRouter } from './routes/category.routes.js';
+import { adminProductRouter, publicProductRouter } from './routes/product.routes.js';
 
 export const app = express();
 
@@ -25,8 +26,11 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/categories', publicCategoryRouter);
 app.use('/api/admin/categories', adminCategoryRouter);
+app.use('/api/products', publicProductRouter);
+app.use('/api/admin/products', adminProductRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
+
 
 
