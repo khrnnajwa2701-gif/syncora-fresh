@@ -62,3 +62,101 @@ model RolePermission {
   @@index([permissionId])
   @@map("role_permissions")
 }
+
+enum FulfillmentType {
+  AUTOMATIC
+  MANUAL
+}
+
+enum StockStatus {
+  AVAILABLE
+  OUT_OF_STOCK
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  slug      String   @unique @db.VarChar(120)
+  iconUrl   String?  @map("icon_url")
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  products Product[]
+
+  @@index([isActive, sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id              String          @id @default(uuid()) @db.Uuid
+  categoryId      String          @map("category_id") @db.Uuid
+  name            String          @db.VarChar(150)
+  slug            String          @unique @db.VarChar(170)
+  imageUrl        String?         @map("image_url")
+  description     String?
+  inputFields     Json            @default("[]") @map("input_fields")
+  fulfillmentType FulfillmentType @default(MANUAL) @map("fulfillment_type")
+  isActive        Boolean         @default(true) @map("is_active")
+  sortOrder       Int             @default(0) @map("sort_order")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime        @updatedAt @map("updated_at") @db.Timestamptz
+
+  category Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants ProductVariant[]
+
+  @@index([categoryId])
+  @@index([isActive, sortOrder])
+  @@map("products")
+}
+
+model ProductVariant {
+  id           String      @id @default(uuid()) @db.Uuid
+  productId    String      @map("product_id") @db.Uuid
+  name         String      @db.VarChar(150)
+  costPrice    Decimal     @map("cost_price") @db.Decimal(14, 2)
+  sellingPrice Decimal     @map("selling_price") @db.Decimal(14, 2)
+  stockStatus  StockStatus @default(AVAILABLE) @map("stock_status")
+  isActive     Boolean     @default(true) @map("is_active")
+  sortOrder    Int         @default(0) @map("sort_order")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz
+
+  product          Product           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  providerProducts ProviderProduct[]
+
+  @@index([productId, isActive, sortOrder])
+  @@map("product_variants")
+}
+
+model Provider {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique @db.VarChar(50)
+  name      String   @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  products ProviderProduct[]
+
+  @@map("providers")
+}
+
+model ProviderProduct {
+  id          String   @id @default(uuid()) @db.Uuid
+  providerId  String   @map("provider_id") @db.Uuid
+  variantId   String   @map("variant_id") @db.Uuid
+  providerSku String   @map("provider_sku") @db.VarChar(100)
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  provider Provider       @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  variant  ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([providerId, providerSku])
+  @@unique([providerId, variantId])
+  @@index([variantId])
+  @@map("provider_products")
+}
