@@ -1,5 +1,6 @@
 import { app } from './app.js';
 import { settings } from './config/settings.js';
+import { reconcilePendingPayments } from './services/payment.service.js';
 
 app.listen(settings.port, (error) => {
   if (error) {
@@ -9,3 +10,7 @@ app.listen(settings.port, (error) => {
 
   console.log(`${settings.appName} backend berjalan di http://localhost:${settings.port}`);
 });
+
+setInterval(() => {
+  reconcilePendingPayments().catch((error) => console.error('Rekonsiliasi pembayaran gagal:', error.message));
+}, 60 * 1000).unref();

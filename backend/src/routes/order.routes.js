@@ -2,6 +2,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import * as service from '../services/order.service.js';
+import * as payments from '../services/payment.service.js';
 import { AppError } from '../utils/AppError.js';
 import { idParamSchema } from '../validators/category.validator.js';
 import {
@@ -50,6 +51,16 @@ orderRouter.post('/:id/cancel', async (req, res) => {
   res.json({ order: await service.cancelOwnOrder(req.user.id, id) });
 });
 
+orderRouter.post('/:id/payments/qris', createLimiter, async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  res.json({ payment: await payments.startQrisPayment(req.user.id, id) });
+});
+
+orderRouter.get('/:id/payment', async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  res.json(await payments.getOrderPayment(req.user.id, id));
+});
+
 export const adminOrderRouter = Router();
 
 adminOrderRouter.use(authenticate, requirePermission('order.read'));
@@ -62,3 +73,4 @@ adminOrderRouter.get('/:id', async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   res.json({ order: await service.getAdminOrder(id) });
 });
+

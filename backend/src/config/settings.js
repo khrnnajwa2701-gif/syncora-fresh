@@ -18,8 +18,26 @@ export const settings = {
   jwtSecret: required('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
   sessionCookieName: 'syncora_session',
+  npay: {
+    mode: process.env.NPAY_MODE ?? 'mock',
+    baseUrl: process.env.NPAY_BASE_URL ?? 'https://npay.nidalop.my.id',
+    licenseKey: process.env.NPAY_LICENSE_KEY,
+    webhookSecret: required('NPAY_WEBHOOK_SECRET'),
+    qrisId: process.env.NPAY_QRIS_ID,
+    sumber: 'syncora',
+  },
 };
 
 if (settings.jwtSecret.length < 32) {
   throw new Error('JWT_SECRET minimal 32 karakter');
+}
+
+if (!['mock', 'live'].includes(settings.npay.mode)) {
+  throw new Error('NPAY_MODE harus mock atau live');
+}
+if (settings.npay.mode === 'live' && (!settings.npay.licenseKey || !settings.npay.qrisId)) {
+  throw new Error('NPAY_LICENSE_KEY dan NPAY_QRIS_ID wajib diisi untuk mode live');
+}
+if (settings.isProduction && settings.npay.mode === 'mock') {
+  throw new Error('Mode mock NPay tidak boleh dipakai di production');
 }

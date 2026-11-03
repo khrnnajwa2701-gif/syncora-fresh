@@ -280,6 +280,9 @@ model Payment {
   method           PaymentMethod
   gateway          String?       @db.VarChar(50)
   gatewayReference String?       @map("gateway_reference") @db.VarChar(100)
+  chargedAmount    Decimal?      @map("charged_amount") @db.Decimal(14, 2)
+  feeAmount        Decimal?      @map("fee_amount") @db.Decimal(14, 2)
+  qrImage          String?       @map("qr_image")
   amount           Decimal       @db.Decimal(14, 2)
   status           PaymentStatus @default(UNPAID)
   idempotencyKey   String        @unique @map("idempotency_key") @db.VarChar(100)
