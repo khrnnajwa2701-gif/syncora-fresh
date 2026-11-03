@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import { RequireAuth } from './components/RequireAuth.jsx';
 import { RequirePermission } from './components/RequirePermission.jsx';
 import { RequireStaff } from './components/RequireStaff.jsx';
 import { AdminLayout } from './layouts/AdminLayout.jsx';
@@ -12,6 +13,8 @@ import { CatalogPage } from './pages/customer/CatalogPage.jsx';
 import { HomePage } from './pages/customer/HomePage.jsx';
 import { LoginPage } from './pages/customer/LoginPage.jsx';
 import { NotFoundPage } from './pages/customer/NotFoundPage.jsx';
+import { OrderDetailPage } from './pages/customer/OrderDetailPage.jsx';
+import { OrdersPage } from './pages/customer/OrdersPage.jsx';
 import { RegisterPage } from './pages/customer/RegisterPage.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
 
@@ -27,6 +30,8 @@ function App() {
       </Route>
       <Route element={<CustomerLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="pesanan" element={<RequireAuth><OrdersPage /></RequireAuth>} />
+        <Route path="pesanan/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
         <Route path="masuk" element={<LoginPage />} />
         <Route path="daftar" element={<RegisterPage />} />
         <Route path="produk" element={<CatalogPage />} />
@@ -38,6 +43,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

@@ -23,6 +23,11 @@ export function CustomerLayout() {
             <NavLink to="/produk" className={navClass}>
               Semua produk
             </NavLink>
+            {user?.role === 'BUYER' && (
+              <NavLink to="/pesanan" className={navClass}>
+                Pesanan saya
+              </NavLink>
+            )}
             {user && ['OWNER', 'ADMIN'].includes(user.role) && (
               <NavLink to="/admin" className={navClass}>
                 Panel
@@ -56,5 +61,6 @@ export function CustomerLayout() {
     </div>
   );
 }
+
 
 

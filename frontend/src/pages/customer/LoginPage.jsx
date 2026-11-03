@@ -25,7 +25,7 @@ export function LoginPage() {
     try {
       const loggedIn = await login({ email: form.get('email'), password: form.get('password') });
       const target = location.state?.from;
-      navigate(isStaff(loggedIn) ? target ?? '/admin' : '/', { replace: true });
+      navigate(target ?? (isStaff(loggedIn) ? '/admin' : '/'), { replace: true });
     } catch (requestError) {
       setError(getErrorMessage(requestError));
       setSubmitting(false);
@@ -55,3 +55,4 @@ export function LoginPage() {
     </section>
   );
 }
+
