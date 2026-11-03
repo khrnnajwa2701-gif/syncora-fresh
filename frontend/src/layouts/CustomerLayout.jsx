@@ -1,0 +1,42 @@
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useTheme } from '../hooks/useTheme.js';
+
+const navClass = ({ isActive }) =>
+  `px-1 py-2 text-sm font-medium ${isActive ? 'text-accent' : 'text-muted hover:text-text'}`;
+
+export function CustomerLayout() {
+  const { theme, toggleTheme } = useTheme();
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3">
+          <Link to="/" className="font-display text-2xl font-bold tracking-wide text-accent">
+            SYNCORA
+          </Link>
+          <nav aria-label="Navigasi utama" className="flex items-center gap-4">
+            <NavLink to="/" end className={navClass}>
+              Beranda
+            </NavLink>
+            <NavLink to="/produk" className={navClass}>
+              Semua produk
+            </NavLink>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="rounded border border-line px-3 py-1.5 text-sm text-text hover:border-accent"
+            >
+              {theme === 'dark' ? 'Mode terang' : 'Mode gelap'}
+            </button>
+          </nav>
+        </div>
+      </header>
+      <main className="flex-1">
+        <Outlet />
+      </main>
+      <footer className="border-t border-line">
+        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted">SYNCORA, toko produk digital.</p>
+      </footer>
+    </div>
+  );
+}
