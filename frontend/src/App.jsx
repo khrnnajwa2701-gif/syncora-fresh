@@ -1,7 +1,9 @@
 import { Route, Routes } from 'react-router-dom';
+import { RequirePermission } from './components/RequirePermission.jsx';
 import { RequireStaff } from './components/RequireStaff.jsx';
 import { AdminLayout } from './layouts/AdminLayout.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
+import { ActivityLogPage } from './pages/admin/ActivityLogPage.jsx';
 import { DashboardPage } from './pages/admin/DashboardPage.jsx';
 import { CatalogPage } from './pages/customer/CatalogPage.jsx';
 import { HomePage } from './pages/customer/HomePage.jsx';
@@ -15,6 +17,7 @@ function App() {
     <Routes>
       <Route path="admin" element={<RequireStaff><AdminLayout /></RequireStaff>}>
         <Route index element={<DashboardPage />} />
+        <Route path="log" element={<RequirePermission permission="activity_log.read"><ActivityLogPage /></RequirePermission>} />
       </Route>
       <Route element={<CustomerLayout />}>
         <Route index element={<HomePage />} />
@@ -29,6 +32,7 @@ function App() {
 }
 
 export default App;
+
 
 
 

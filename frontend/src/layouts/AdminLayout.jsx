@@ -2,7 +2,10 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
-const menu = [{ to: '/admin', label: 'Dashboard', end: true }];
+const menu = [
+  { to: '/admin', label: 'Dashboard', end: true },
+  { to: '/admin/log', label: 'Log aktivitas', permission: 'activity_log.read' },
+];
 
 const menuClass = ({ isActive }) =>
   `rounded px-3 py-2 text-sm font-medium ${isActive ? 'bg-surface-2 text-accent' : 'text-muted hover:text-text'}`;
@@ -19,7 +22,7 @@ export function AdminLayout() {
         </Link>
         <p className="mt-1 text-sm text-muted">Panel {user.role === 'OWNER' ? 'Owner' : 'Admin'}</p>
         <nav aria-label="Menu panel" className="mt-5 flex flex-wrap gap-1 md:flex-col">
-          {menu.map((item) => (
+          {menu.filter((item) => !item.permission || user.permissions.includes(item.permission)).map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={menuClass}>
               {item.label}
             </NavLink>
@@ -45,3 +48,4 @@ export function AdminLayout() {
     </div>
   );
 }
+
