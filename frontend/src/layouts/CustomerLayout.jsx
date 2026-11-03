@@ -23,6 +23,11 @@ export function CustomerLayout() {
             <NavLink to="/produk" className={navClass}>
               Semua produk
             </NavLink>
+            {user && ['OWNER', 'ADMIN'].includes(user.role) && (
+              <NavLink to="/admin" className={navClass}>
+                Panel
+              </NavLink>
+            )}
             {user ? (
               <button type="button" onClick={logout} className="px-1 py-2 text-sm font-medium text-muted hover:text-text">
                 Keluar ({user.username})
@@ -51,4 +56,5 @@ export function CustomerLayout() {
     </div>
   );
 }
+
 
