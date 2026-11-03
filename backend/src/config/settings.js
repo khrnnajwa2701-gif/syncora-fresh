@@ -60,3 +60,13 @@ if (settings.isProduction && settings.digiflazz.mode === 'mock') {
   throw new Error('Mode mock Digiflazz tidak boleh dipakai di production');
 }
 
+
+if (settings.npay.mode === 'live' && settings.digiflazz.mode !== 'live') {
+  throw new Error('NPAY_MODE=live wajib memakai DIGIFLAZZ_MODE=live, supaya pembayaran sungguhan tidak mendapat pengiriman simulasi');
+}
+if (settings.digiflazz.mode === 'live' && settings.npay.mode !== 'live') {
+  throw new Error('DIGIFLAZZ_MODE=live wajib memakai NPAY_MODE=live, supaya pembayaran simulasi tidak memicu pengiriman sungguhan');
+}
+if (settings.isProduction && settings.digiflazz.mode !== 'live') {
+  throw new Error('Production wajib memakai DIGIFLAZZ_MODE=live');
+}

@@ -17,3 +17,6 @@ dist/
 Thumbs.db
 # Hasil generate Prisma
 generated/
+
+# Backup database
+backups/

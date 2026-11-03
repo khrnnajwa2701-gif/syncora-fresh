@@ -44,3 +44,9 @@ Akun OWNER dibuat dari folder `backend` dan hanya bisa dibuat sekali:
 Tes otomatis memakai database `syncora_v2_test` dan file `backend/.env.test`:
 
     npm test
+
+## Dokumentasi
+
+- API: jalankan backend dalam mode pengembangan, lalu buka /api/openapi.json
+- Deployment: docs/DEPLOYMENT.md
+

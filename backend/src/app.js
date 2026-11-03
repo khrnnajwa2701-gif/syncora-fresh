@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { settings } from './config/settings.js';
+import { openapi } from './docs/openapi.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
@@ -53,8 +54,13 @@ app.use('/api/admin/orders', adminOrderRouter);
 app.use('/api/admin/provider', providerRouter);
 app.use('/api/admin', adminRouter);
 
+if (!settings.isProduction) {
+  app.get('/api/openapi.json', (req, res) => res.json(openapi));
+}
+
 app.use(notFoundHandler);
 app.use(errorHandler);
+
 
 
 
