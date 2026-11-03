@@ -201,3 +201,32 @@ export async function getAdminOrder(id) {
 }
 
 
+
+const ORDER_EXPIRY_MS = 24 * 60 * 60 * 1000;
+
+export async function expireStaleOrders() {
+  const stale = await prisma.order.findMany({
+    where: {
+      orderStatus: 'PENDING',
+      paymentStatus: 'UNPAID',
+      createdAt: { lt: new Date(Date.now() - ORDER_EXPIRY_MS) },
+      payments: { none: { status: 'UNPAID', expiresAt: { gt: new Date() } } },
+    },
+    select: { id: true },
+    take: 100,
+  });
+
+  for (const { id } of stale) {
+    await prisma.$transaction(async (tx) => {
+      const result = await tx.order.updateMany({
+        where: { id, orderStatus: 'PENDING', paymentStatus: 'UNPAID' },
+        data: { orderStatus: 'CANCELLED' },
+      });
+      if (result.count === 0) return;
+      const order = await tx.order.findUniqueOrThrow({ where: { id }, select: { voucherId: true } });
+      if (order.voucherId) await releaseVoucher(tx, order.voucherId);
+      await tx.activityLog.create({ data: { action: 'order.expired', entityType: 'order', entityId: id } });
+    });
+  }
+  return stale.length;
+}

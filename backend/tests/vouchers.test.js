@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test';
 import { app } from '../src/app.js';
 import { prisma } from '../src/config/database.js';
 import { settings } from '../src/config/settings.js';
+import { expireStaleOrders } from '../src/services/order.service.js';
 import { hashPassword } from '../src/utils/password.js';
 import { signSessionToken } from '../src/utils/token.js';
 
@@ -24,6 +25,7 @@ async function cleanup() {
   const where = { user: { email: { endsWith: DOMAIN } } };
   await prisma.orderItem.deleteMany({ where: { order: where } });
   await prisma.order.deleteMany({ where });
+  await prisma.activityLog.deleteMany({ where: { action: 'order.expired' } });
   await prisma.voucher.deleteMany({ where: { code: { startsWith: CODE_PREFIX } } });
   await prisma.productVariant.deleteMany({ where: { product: { slug: { startsWith: PREFIX } } } });
   await prisma.product.deleteMany({ where: { slug: { startsWith: PREFIX } } });
@@ -211,3 +213,18 @@ test('voucher yang sudah dipakai tidak bisa dihapus', async () => {
   const unused = await createVoucher('KOSONG');
   assert.equal((await request('DELETE', `${adminPath}/${unused.id}`, { user: owner })).status, 200);
 });
+test('pesanan belum dibayar kedaluwarsa dan kuota voucher kembali', async () => {
+  const voucher = await createVoucher('KEDALUWARSA', { usageLimit: 5 });
+  const created = await placeOrder(voucher.code, buyers[4]);
+  await prisma.order.update({
+    where: { id: created.body.order.id },
+    data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
+  });
+
+  await expireStaleOrders();
+  const order = await prisma.order.findUniqueOrThrow({ where: { id: created.body.order.id } });
+  const current = await prisma.voucher.findUniqueOrThrow({ where: { id: voucher.id } });
+  assert.equal(order.orderStatus, 'CANCELLED');
+  assert.equal(current.usedCount, 0);
+});
+

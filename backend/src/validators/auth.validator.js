@@ -13,3 +13,12 @@ export const loginSchema = z.strictObject({
   email,
   password: z.string().min(1).max(128),
 });
+
+export const updateProfileSchema = z.strictObject({
+  phone: z.string().trim().regex(/^\+?[0-9]{8,15}$/, 'Nomor HP tidak valid').nullable(),
+});
+
+export const changePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(8, 'Password baru minimal 8 karakter').max(128),
+});

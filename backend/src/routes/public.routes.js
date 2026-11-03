@@ -1,0 +1,84 @@
+import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
+import { prisma } from '../config/database.js';
+import { authenticate, requirePermission } from '../middleware/auth.js';
+import { AppError } from '../utils/AppError.js';
+import { audit } from '../utils/audit.js';
+
+const SETTINGS = {
+  storeName: z.string().trim().min(2).max(60),
+  supportContact: z.string().trim().max(120),
+};
+const settingsSchema = z.strictObject(
+  Object.fromEntries(Object.entries(SETTINGS).map(([key, schema]) => [key, schema.optional()])),
+).refine((data) => Object.keys(data).length > 0, 'Tidak ada data yang diubah');
+
+const orderNumberSchema = z.object({ orderNumber: z.string().trim().toUpperCase().regex(/^SYN-\d{8}-[0-9A-F]{10}$/, 'Nomor pesanan tidak valid') });
+
+async function readSettings() {
+  const rows = await prisma.systemSetting.findMany({ where: { key: { in: Object.keys(SETTINGS) } } });
+  return Object.fromEntries(rows.map((row) => [row.key, row.value]));
+}
+
+export const publicRouter = Router();
+
+publicRouter.get('/settings', async (req, res) => {
+  res.json({ settings: await readSettings() });
+});
+
+publicRouter.get(
+  '/transactions/:orderNumber',
+  rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Terlalu banyak percobaan. Coba lagi nanti.' } }),
+  async (req, res) => {
+    const { orderNumber } = orderNumberSchema.parse(req.params);
+    const order = await prisma.order.findUnique({
+      where: { orderNumber },
+      select: {
+        orderNumber: true,
+        orderStatus: true,
+        paymentStatus: true,
+        createdAt: true,
+        items: { select: { productSnapshot: true, fulfillmentStatus: true } },
+      },
+    });
+    if (!order) throw new AppError(404, 'Pesanan tidak ditemukan');
+
+    res.json({
+      transaction: {
+        orderNumber: order.orderNumber,
+        orderStatus: order.orderStatus,
+        paymentStatus: order.paymentStatus,
+        createdAt: order.createdAt,
+        items: order.items.map((item) => ({
+          productName: item.productSnapshot.productName,
+          variantName: item.productSnapshot.variantName,
+          fulfillmentStatus: item.fulfillmentStatus,
+        })),
+      },
+    });
+  },
+);
+
+export const adminSettingsRouter = Router();
+
+adminSettingsRouter.use(authenticate, requirePermission('system.settings'));
+
+adminSettingsRouter.get('/', async (req, res) => {
+  res.json({ settings: await readSettings() });
+});
+
+adminSettingsRouter.put('/', async (req, res) => {
+  const data = settingsSchema.parse(req.body);
+  await prisma.$transaction(
+    Object.entries(data).map(([key, value]) =>
+      prisma.systemSetting.upsert({
+        where: { key },
+        update: { value },
+        create: { key, value, isPublic: true },
+      }),
+    ),
+  );
+  await audit(req, 'system.settings.update', 'system_setting', null, { keys: Object.keys(data) });
+  res.json({ settings: await readSettings() });
+});

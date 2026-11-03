@@ -7,6 +7,7 @@ import { app } from '../src/app.js';
 import { prisma } from '../src/config/database.js';
 import { settings } from '../src/config/settings.js';
 import { authenticate, requirePermission } from '../src/middleware/auth.js';
+import { accountLimiter } from '../src/routes/auth.routes.js';
 import { errorHandler } from '../src/middleware/errorHandler.js';
 import { hashPassword } from '../src/utils/password.js';
 import { signSessionToken } from '../src/utils/token.js';
@@ -220,4 +221,26 @@ test('login gagal berulang dibatasi', async () => {
     lastStatus = result.status;
   }
   assert.equal(lastStatus, 429);
+});
+test('batas login per akun berlaku untuk akun itu saja', async () => {
+  const limited = express();
+  limited.use(express.json());
+  limited.post('/login', accountLimiter, (req, res) => res.status(401).json({ message: 'salah' }));
+  const instance = await listen(limited);
+  const url = `http://127.0.0.1:${instance.address().port}/login`;
+  const attempt = async (email) => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    return response.status;
+  };
+
+  for (let index = 0; index < 20; index += 1) {
+    assert.equal(await attempt(`Korban${DOMAIN}`), 401);
+  }
+  assert.equal(await attempt(`korban${DOMAIN}`), 429);
+  assert.equal(await attempt(`akun_lain${DOMAIN}`), 401);
+  await new Promise((resolve) => instance.close(resolve));
 });

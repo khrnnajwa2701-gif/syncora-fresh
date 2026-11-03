@@ -18,6 +18,7 @@ export const settings = {
   jwtSecret: required('JWT_SECRET'),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
   sessionCookieName: 'syncora_session',
+  trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   digiflazz: {
     mode: process.env.DIGIFLAZZ_MODE ?? 'mock',
     baseUrl: process.env.DIGIFLAZZ_BASE_URL ?? 'https://api.digiflazz.com',
@@ -58,3 +59,4 @@ if (settings.digiflazz.mode !== 'mock' && (!settings.digiflazz.username || !sett
 if (settings.isProduction && settings.digiflazz.mode === 'mock') {
   throw new Error('Mode mock Digiflazz tidak boleh dipakai di production');
 }
+

@@ -13,14 +13,13 @@ rl._writeToOutput = (text) => {
 const ask = (question) => new Promise((resolve) => rl.question(question, resolve));
 
 function askHidden(question) {
-  process.stdout.write(question);
-  muted = true;
   return new Promise((resolve) => {
-    rl.question('', (answer) => {
+    rl.question(question, (answer) => {
       muted = false;
       process.stdout.write('\n');
       resolve(answer);
     });
+    muted = true;
   });
 }
 
@@ -62,3 +61,4 @@ try {
   rl.close();
   await prisma.$disconnect();
 }
+

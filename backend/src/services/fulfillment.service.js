@@ -9,6 +9,7 @@ import { refundOrder } from './wallet.service.js';
 
 const PROVIDER_CODE = 'DIGIFLAZZ';
 const RECHECK_AFTER_MS = 30 * 1000;
+const STUCK_AFTER_MS = 24 * 60 * 60 * 1000;
 const SYSTEM_RC = new Set(['40', '41', '42', '43', '44', '45', '47', '49', '61', '67', '69', '80', '81', '82', '88']);
 const RETRY_RC = new Set(['85']);
 const DESTINATION_ORDER = ['userId', 'zoneId', 'phone', 'destination', 'voucherCode'];
@@ -171,6 +172,14 @@ export async function processFulfillmentQueue() {
     await processOrderItems(order.id);
   }
 
+  await prisma.orderItem.updateMany({
+    where: { fulfillmentStatus: 'PROCESSING', createdAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
+    data: {
+      fulfillmentStatus: 'MANUAL_REQUIRED',
+      providerMessage: 'Pending lebih dari 24 jam, cek status di Digiflazz sebelum memutuskan',
+    },
+  });
+
   const pending = await prisma.orderItem.findMany({
     where: {
       fulfillmentStatus: 'PROCESSING',
@@ -238,4 +247,5 @@ export async function resolveManualItem(req, orderId, itemId, { status, serialNu
 orderEvents.on('paid', (orderId) => {
   fulfillOrder(orderId).catch((error) => console.error('Gagal memproses pengiriman:', error.message));
 });
+
 

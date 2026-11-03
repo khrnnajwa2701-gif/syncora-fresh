@@ -67,3 +67,21 @@ export async function logout(userId) {
     data: { tokenVersion: { increment: 1 } },
   });
 }
+
+export async function updateProfile(userId, { phone }) {
+  return prisma.user.update({ where: { id: userId }, data: { phone }, include: userInclude });
+}
+
+export async function changePassword(user, { currentPassword, newPassword }) {
+  if (!(await verifyPassword(user.passwordHash, currentPassword))) {
+    throw new AppError(400, 'Password saat ini salah');
+  }
+  if (currentPassword === newPassword) {
+    throw new AppError(400, 'Password baru harus berbeda');
+  }
+  return prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await hashPassword(newPassword), tokenVersion: { increment: 1 } },
+    include: userInclude,
+  });
+}

@@ -399,3 +399,17 @@ test('bayar dengan saldo langsung memicu pengiriman', async () => {
   assert.equal(current.orderStatus, 'SUCCESS');
   assert.equal(digiflazzMock.calls.length, 1);
 });
+test('pending lebih dari 24 jam diteruskan ke admin tanpa refund', async () => {
+  const before = Number(await balance());
+  const order = await createPaidOrder(PENDING_NO);
+  await fulfillOrder(order.id);
+  await prisma.orderItem.update({
+    where: { id: order.items[0].id },
+    data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
+  });
+  await processFulfillmentQueue();
+
+  const updated = await readOrder(order);
+  assert.equal(updated.items[0].fulfillmentStatus, 'MANUAL_REQUIRED');
+  assert.equal(Number(await balance()), before);
+});

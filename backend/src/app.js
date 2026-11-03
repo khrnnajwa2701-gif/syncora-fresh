@@ -6,6 +6,7 @@ import { settings } from './config/settings.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
+import { adminSettingsRouter, publicRouter } from './routes/public.routes.js';
 import { adminReviewRouter, notificationRouter, reportRouter, reviewRouter } from './routes/engagement.routes.js';
 import { adminOrderRouter, orderRouter } from './routes/order.routes.js';
 import { providerRouter } from './routes/provider.routes.js';
@@ -18,6 +19,7 @@ import { adminProductRouter, publicProductRouter } from './routes/product.routes
 
 export const app = express();
 
+app.set('trust proxy', settings.trustProxy);
 app.use(helmet());
 app.use(cors({ origin: settings.corsOrigin, credentials: true }));
 app.use('/api/webhooks', webhookRouter);
@@ -33,6 +35,8 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/public', publicRouter);
+app.use('/api/admin/settings', adminSettingsRouter);
 app.use('/api/categories', publicCategoryRouter);
 app.use('/api/admin/categories', adminCategoryRouter);
 app.use('/api/products', publicProductRouter);
@@ -51,6 +55,8 @@ app.use('/api/admin', adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
+
+
 
 
 

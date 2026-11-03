@@ -1,7 +1,7 @@
 import { settings } from '../config/settings.js';
 import * as authService from '../services/auth.service.js';
 import { signSessionToken } from '../utils/token.js';
-import { loginSchema, registerSchema } from '../validators/auth.validator.js';
+import { changePasswordSchema, loginSchema, registerSchema, updateProfileSchema } from '../validators/auth.validator.js';
 
 const cookieOptions = {
   httpOnly: true,
@@ -37,4 +37,15 @@ export async function logout(req, res) {
 
 export async function me(req, res) {
   res.json({ user: await authService.toSafeUser(req.user) });
+}
+
+export async function updateProfile(req, res) {
+  const user = await authService.updateProfile(req.user.id, updateProfileSchema.parse(req.body));
+  res.json({ user: await authService.toSafeUser(user) });
+}
+
+export async function changePassword(req, res) {
+  const user = await authService.changePassword(req.user, changePasswordSchema.parse(req.body));
+  setSessionCookie(res, user);
+  res.json({ message: 'Password berhasil diubah. Sesi di perangkat lain sudah keluar.' });
 }
