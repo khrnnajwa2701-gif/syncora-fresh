@@ -12,6 +12,7 @@ export function PaymentPanel({ order, onPaid }) {
   const [starting, setStarting] = useState(false);
 
   useEffect(() => {
+    if (order.paymentMethod !== 'QRIS') return undefined;
     let active = true;
 
     async function check() {
@@ -34,7 +35,19 @@ export function PaymentPanel({ order, onPaid }) {
       active = false;
       clearInterval(timer);
     };
-  }, [order.id, onPaid]);
+  }, [order.id, order.paymentMethod, onPaid]);
+
+  async function payWithWallet() {
+    setError('');
+    setStarting(true);
+    try {
+      await api.post(`/orders/${order.id}/payments/wallet`);
+      onPaid();
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+      setStarting(false);
+    }
+  }
 
   async function startPayment() {
     setError('');
@@ -50,7 +63,15 @@ export function PaymentPanel({ order, onPaid }) {
   }
 
   if (order.paymentMethod !== 'QRIS') {
-    return <p className="mt-6 rounded border border-line p-4 text-sm">Pembayaran dengan saldo belum tersedia, jadi pesanan ini belum diproses.</p>;
+    return (
+      <div className="mt-6 rounded border border-line p-4">
+        <h2 className="font-display text-xl font-bold">Bayar dengan saldo</h2>
+        {error && <p role="alert" className="mt-2 text-sm font-medium">{error}</p>}
+        <button type="button" onClick={payWithWallet} disabled={starting} className="mt-3 rounded bg-accent px-5 py-3 font-bold text-on-accent disabled:opacity-60">
+          {starting ? 'Memproses...' : `Bayar ${formatRupiah(order.totalAmount)} dari saldo`}
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -74,3 +95,4 @@ export function PaymentPanel({ order, onPaid }) {
     </div>
   );
 }
+

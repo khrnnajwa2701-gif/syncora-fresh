@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { useApiData } from '../../hooks/useApiData.js';
+import { useAuth } from '../../hooks/useAuth.js';
+import { api } from '../../services/api.js';
+import { getErrorMessage } from '../../utils/apiError.js';
 import { formatRupiah } from '../../utils/format.js';
 import { formatDateTime, orderStatusLabels, paymentMethodLabels, paymentStatusLabels } from '../../utils/orderLabels.js';
 
@@ -9,13 +12,27 @@ export function AdminOrdersPage() {
   const [page, setPage] = useState(1);
   const [orderStatus, setOrderStatus] = useState('');
   const [q, setQ] = useState('');
-  const { loading, data, error } = useApiData('/admin/orders', {
+  const { user } = useAuth();
+  const [actionError, setActionError] = useState('');
+  const { loading, data, error, reload } = useApiData('/admin/orders', {
     page,
     limit: LIMIT,
     orderStatus: orderStatus || undefined,
     q: q || undefined,
   });
   const totalPages = data ? Math.max(1, Math.ceil(data.pagination.total / LIMIT)) : 1;
+
+  async function handleRefund(order) {
+    const reason = window.prompt(`Alasan refund ke saldo pembeli untuk ${order.orderNumber}`);
+    if (!reason) return;
+    setActionError('');
+    try {
+      await api.post(`/admin/orders/${order.id}/refund`, { reason });
+      reload();
+    } catch (requestError) {
+      setActionError(getErrorMessage(requestError));
+    }
+  }
 
   function handleSearch(event) {
     event.preventDefault();
@@ -51,6 +68,7 @@ export function AdminOrdersPage() {
         </label>
       </div>
 
+      {actionError && <p role="alert" className="mt-4 text-sm font-medium">{actionError}</p>}
       {loading && <p className="mt-6 text-muted">Memuat pesanan...</p>}
       {error && <p role="alert" className="mt-6">{error}</p>}
       {data && data.orders.length === 0 && <p className="mt-6 text-muted">Pesanan tidak ditemukan.</p>}
@@ -73,6 +91,11 @@ export function AdminOrdersPage() {
               </div>
               <div className="sm:text-right">
                 <p className="font-bold text-accent">{formatRupiah(order.totalAmount)}</p>
+                {user.permissions.includes('refund.process') && order.paymentStatus === 'PAID' && ['PAID', 'FAILED', 'CANCELLED'].includes(order.orderStatus) && (
+                  <button type="button" onClick={() => handleRefund(order)} className="my-1 rounded border border-line px-3 py-1.5 text-sm hover:border-accent">
+                    Refund ke saldo
+                  </button>
+                )}
                 <p className="text-sm">{orderStatusLabels[order.orderStatus]}</p>
                 <p className="text-sm text-muted">
                   {paymentMethodLabels[order.paymentMethod]}, {paymentStatusLabels[order.paymentStatus].toLowerCase()}
@@ -93,3 +116,4 @@ export function AdminOrdersPage() {
     </section>
   );
 }
+

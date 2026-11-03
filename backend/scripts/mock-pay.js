@@ -10,7 +10,7 @@ try {
   if (!orderNumber) throw new Error('Gunakan: node --env-file=.env scripts/mock-pay.js NOMOR_PESANAN');
 
   const payment = await prisma.payment.findFirst({
-    where: { status: 'UNPAID', gatewayReference: { startsWith: 'mock-' }, order: { orderNumber } },
+    where: { status: 'UNPAID', gatewayReference: { startsWith: 'mock-' }, OR: [{ order: { orderNumber } }, { deposit: { depositNumber: orderNumber } }] },
   });
   if (!payment) throw new Error('Tidak ada QR mock yang aktif untuk pesanan ini.');
 
@@ -34,3 +34,4 @@ try {
 } finally {
   await prisma.$disconnect();
 }
+

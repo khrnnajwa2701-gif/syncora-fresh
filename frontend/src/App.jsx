@@ -17,6 +17,7 @@ import { NotFoundPage } from './pages/customer/NotFoundPage.jsx';
 import { OrderDetailPage } from './pages/customer/OrderDetailPage.jsx';
 import { OrdersPage } from './pages/customer/OrdersPage.jsx';
 import { RegisterPage } from './pages/customer/RegisterPage.jsx';
+import { WalletPage } from './pages/customer/WalletPage.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
     <Routes>
       <Route path="admin" element={<RequireStaff><AdminLayout /></RequireStaff>}>
         <Route index element={<DashboardPage />} />
+        <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
         <Route path="pesanan" element={<RequirePermission permission="order.read"><AdminOrdersPage /></RequirePermission>} />
         <Route path="produk" element={<RequirePermission permission="product.read"><ProductsPage /></RequirePermission>} />
         <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
@@ -32,6 +34,7 @@ function App() {
       </Route>
       <Route element={<CustomerLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
         <Route path="pesanan" element={<RequireAuth><OrdersPage /></RequireAuth>} />
         <Route path="pesanan/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
         <Route path="masuk" element={<LoginPage />} />
@@ -45,6 +48,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
