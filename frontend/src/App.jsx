@@ -4,6 +4,7 @@ import { RequireStaff } from './components/RequireStaff.jsx';
 import { AdminLayout } from './layouts/AdminLayout.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
 import { ActivityLogPage } from './pages/admin/ActivityLogPage.jsx';
+import { CategoriesPage } from './pages/admin/CategoriesPage.jsx';
 import { DashboardPage } from './pages/admin/DashboardPage.jsx';
 import { UsersPage } from './pages/admin/UsersPage.jsx';
 import { CatalogPage } from './pages/customer/CatalogPage.jsx';
@@ -18,6 +19,7 @@ function App() {
     <Routes>
       <Route path="admin" element={<RequireStaff><AdminLayout /></RequireStaff>}>
         <Route index element={<DashboardPage />} />
+        <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
         <Route path="pengguna" element={<RequirePermission permission="user.read"><UsersPage /></RequirePermission>} />
         <Route path="log" element={<RequirePermission permission="activity_log.read"><ActivityLogPage /></RequirePermission>} />
       </Route>
@@ -34,6 +36,7 @@ function App() {
 }
 
 export default App;
+
 
 
 
