@@ -1,0 +1,40 @@
+import { settings } from '../config/settings.js';
+import * as authService from '../services/auth.service.js';
+import { signSessionToken } from '../utils/token.js';
+import { loginSchema, registerSchema } from '../validators/auth.validator.js';
+
+const cookieOptions = {
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: settings.isProduction,
+  path: '/',
+};
+
+function setSessionCookie(res, user) {
+  res.cookie(settings.sessionCookieName, signSessionToken(user), {
+    ...cookieOptions,
+    maxAge: 24 * 60 * 60 * 1000,
+  });
+}
+
+export async function register(req, res) {
+  const user = await authService.registerBuyer(registerSchema.parse(req.body));
+  setSessionCookie(res, user);
+  res.status(201).json({ user: await authService.toSafeUser(user) });
+}
+
+export async function login(req, res) {
+  const user = await authService.login(loginSchema.parse(req.body));
+  setSessionCookie(res, user);
+  res.json({ user: await authService.toSafeUser(user) });
+}
+
+export async function logout(req, res) {
+  await authService.logout(req.user.id);
+  res.clearCookie(settings.sessionCookieName, cookieOptions);
+  res.json({ message: 'Berhasil logout' });
+}
+
+export async function me(req, res) {
+  res.json({ user: await authService.toSafeUser(req.user) });
+}

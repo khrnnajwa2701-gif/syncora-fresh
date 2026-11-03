@@ -1,0 +1,15 @@
+import { z } from 'zod';
+
+const email = z.string().trim().toLowerCase().pipe(z.email().max(255));
+
+export const registerSchema = z.strictObject({
+  username: z.string().trim().toLowerCase().regex(/^[a-z0-9_]{3,30}$/, 'Username 3-30 karakter: huruf, angka, atau garis bawah'),
+  email,
+  password: z.string().min(8, 'Password minimal 8 karakter').max(128),
+  phone: z.string().trim().regex(/^\+?[0-9]{8,15}$/, 'Nomor HP tidak valid').optional(),
+});
+
+export const loginSchema = z.strictObject({
+  email,
+  password: z.string().min(1).max(128),
+});
