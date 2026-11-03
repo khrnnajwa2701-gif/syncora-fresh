@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import generatedPrisma from '../../generated/prisma/index.js';
 import { prisma } from '../config/database.js';
 import { AppError } from '../utils/AppError.js';
+import { claimVoucher, releaseVoucher } from './voucher.service.js';
 
 const { Decimal } = generatedPrisma.Prisma;
 
@@ -110,7 +111,7 @@ async function buildItems(items) {
   });
 }
 
-export async function createOrder(user, { paymentMethod, items }, idempotencyKey) {
+export async function createOrder(user, { paymentMethod, voucherCode, items }, idempotencyKey) {
   const where = { userId_idempotencyKey: { userId: user.id, idempotencyKey } };
   const existing = await prisma.order.findUnique({ where, select: orderSelect });
   if (existing) return { order: existing, created: false };
@@ -119,17 +120,23 @@ export async function createOrder(user, { paymentMethod, items }, idempotencyKey
   const subtotal = orderItems.reduce((total, item) => total.plus(item.lineTotal), new Decimal(0));
 
   try {
-    const order = await prisma.order.create({
-      data: {
-        orderNumber: createOrderNumber(),
-        idempotencyKey,
-        userId: user.id,
-        subtotal,
-        totalAmount: subtotal,
-        paymentMethod,
-        items: { create: orderItems },
-      },
-      select: orderSelect,
+    const order = await prisma.$transaction(async (tx) => {
+      const voucher = voucherCode ? await claimVoucher(tx, { code: voucherCode, userId: user.id, subtotal }) : null;
+      const discount = voucher?.discount ?? new Decimal(0);
+      return tx.order.create({
+        data: {
+          orderNumber: createOrderNumber(),
+          idempotencyKey,
+          userId: user.id,
+          subtotal,
+          discountAmount: discount,
+          voucherId: voucher?.voucherId,
+          totalAmount: subtotal.minus(discount),
+          paymentMethod,
+          items: { create: orderItems },
+        },
+        select: orderSelect,
+      });
     });
     return { order, created: true };
   } catch (error) {
@@ -157,11 +164,17 @@ export async function getOwnOrder(userId, id) {
 }
 
 export async function cancelOwnOrder(userId, id) {
-  const result = await prisma.order.updateMany({
-    where: { id, userId, orderStatus: 'PENDING', paymentStatus: 'UNPAID' },
-    data: { orderStatus: 'CANCELLED' },
+  const cancelled = await prisma.$transaction(async (tx) => {
+    const result = await tx.order.updateMany({
+      where: { id, userId, orderStatus: 'PENDING', paymentStatus: 'UNPAID' },
+      data: { orderStatus: 'CANCELLED' },
+    });
+    if (result.count === 0) return false;
+    const order = await tx.order.findUniqueOrThrow({ where: { id }, select: { voucherId: true } });
+    if (order.voucherId) await releaseVoucher(tx, order.voucherId);
+    return true;
   });
-  if (result.count === 0) {
+  if (!cancelled) {
     await getOwnOrder(userId, id);
     throw new AppError(409, 'Pesanan ini tidak bisa dibatalkan');
   }
@@ -186,4 +199,5 @@ export async function getAdminOrder(id) {
   if (!order) throw new AppError(404, 'Pesanan tidak ditemukan');
   return order;
 }
+
 

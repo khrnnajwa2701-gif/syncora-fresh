@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import { voucherCodeSchema } from './voucher.validator.js';
 
 export const createOrderSchema = z.strictObject({
   paymentMethod: z.enum(['QRIS', 'WALLET']),
+  voucherCode: voucherCodeSchema.optional(),
   items: z
     .array(
       z.strictObject({
@@ -25,3 +27,4 @@ export const adminListOrdersQuerySchema = listOrdersQuerySchema.extend({
   paymentStatus: z.enum(['UNPAID', 'PAID', 'EXPIRED', 'FAILED', 'REFUNDED']).optional(),
   q: z.string().trim().max(100).optional(),
 });
+

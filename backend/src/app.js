@@ -9,6 +9,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { adminOrderRouter, orderRouter } from './routes/order.routes.js';
 import { providerRouter } from './routes/provider.routes.js';
 import './services/fulfillment.service.js';
+import { adminVoucherRouter, voucherRouter } from './routes/voucher.routes.js';
 import { walletRouter } from './routes/wallet.routes.js';
 import { webhookRouter } from './routes/webhook.routes.js';
 import { adminCategoryRouter, publicCategoryRouter } from './routes/category.routes.js';
@@ -37,12 +38,15 @@ app.use('/api/products', publicProductRouter);
 app.use('/api/admin/products', adminProductRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/wallet', walletRouter);
+app.use('/api/vouchers', voucherRouter);
+app.use('/api/admin/vouchers', adminVoucherRouter);
 app.use('/api/admin/orders', adminOrderRouter);
 app.use('/api/admin/provider', providerRouter);
 app.use('/api/admin', adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
+
 
 
 
