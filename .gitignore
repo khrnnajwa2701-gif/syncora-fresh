@@ -15,3 +15,5 @@ dist/
 # File sistem
 .DS_Store
 Thumbs.db
+# Hasil generate Prisma
+generated/
