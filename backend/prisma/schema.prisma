@@ -19,6 +19,7 @@ model User {
   passwordHash String     @map("password_hash")
   phone        String?    @db.VarChar(20)
   status       UserStatus @default(ACTIVE)
+  tokenVersion Int        @default(0) @map("token_version")
   roleId       Int        @map("role_id")
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
