@@ -23,8 +23,11 @@ model User {
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
-  role   Role    @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  orders Order[]
+  role     Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  orders   Order[]
+  wallet   Wallet?
+  deposits Deposit[]
+  refunds  Refund[]
 
   @@index([roleId])
   @@map("users")
@@ -216,9 +219,11 @@ model Order {
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
-  user     User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  items    OrderItem[]
-  payments Payment[]
+  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items              OrderItem[]
+  payments           Payment[]
+  refunds            Refund[]
+  walletTransactions WalletTransaction[]
 
   @@index([userId, createdAt])
   @@index([orderStatus])
@@ -244,6 +249,7 @@ model OrderItem {
   updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refund  Refund?
   product Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
   variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
@@ -257,6 +263,7 @@ model OrderItem {
 model Payment {
   id               String        @id @default(uuid()) @db.Uuid
   orderId          String?       @map("order_id") @db.Uuid
+  depositId        String?       @map("deposit_id") @db.Uuid
   method           PaymentMethod
   gateway          String?       @db.VarChar(50)
   gatewayReference String?       @map("gateway_reference") @db.VarChar(100)
@@ -270,8 +277,10 @@ model Payment {
 
   order    Order?           @relation(fields: [orderId], references: [id], onDelete: Restrict)
   webhooks PaymentWebhook[]
+  deposit  Deposit?         @relation(fields: [depositId], references: [id], onDelete: Restrict)
 
   @@unique([gateway, gatewayReference])
+  @@index([depositId])
   @@index([orderId])
   @@index([status])
   @@map("payments")
@@ -295,4 +304,110 @@ model PaymentWebhook {
   @@index([paymentId])
   @@index([status])
   @@map("payment_webhooks")
+}
+
+enum WalletTransactionType {
+  CREDIT
+  DEBIT
+}
+
+enum WalletTransactionSource {
+  DEPOSIT
+  ORDER_PAYMENT
+  REFUND
+  ADJUSTMENT
+}
+
+enum DepositStatus {
+  PENDING
+  PAID
+  EXPIRED
+  FAILED
+}
+
+enum RefundStatus {
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+model Wallet {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  balance   Decimal  @default(0) @db.Decimal(14, 2)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transactions WalletTransaction[]
+
+  @@map("wallets")
+}
+
+model WalletTransaction {
+  id             String                  @id @default(uuid()) @db.Uuid
+  walletId       String                  @map("wallet_id") @db.Uuid
+  type           WalletTransactionType
+  source         WalletTransactionSource
+  amount         Decimal                 @db.Decimal(14, 2)
+  balanceBefore  Decimal                 @map("balance_before") @db.Decimal(14, 2)
+  balanceAfter   Decimal                 @map("balance_after") @db.Decimal(14, 2)
+  orderId        String?                 @map("order_id") @db.Uuid
+  depositId      String?                 @unique @map("deposit_id") @db.Uuid
+  refundId       String?                 @unique @map("refund_id") @db.Uuid
+  idempotencyKey String                  @unique @map("idempotency_key") @db.VarChar(100)
+  note           String?
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz
+
+  wallet  Wallet   @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  order   Order?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  deposit Deposit? @relation(fields: [depositId], references: [id], onDelete: Restrict)
+  refund  Refund?  @relation(fields: [refundId], references: [id], onDelete: Restrict)
+
+  @@index([walletId, createdAt])
+  @@index([orderId])
+  @@map("wallet_transactions")
+}
+
+model Deposit {
+  id            String        @id @default(uuid()) @db.Uuid
+  depositNumber String        @unique @map("deposit_number") @db.VarChar(40)
+  userId        String        @map("user_id") @db.Uuid
+  amount        Decimal       @db.Decimal(14, 2)
+  status        DepositStatus @default(PENDING)
+  paidAt        DateTime?     @map("paid_at") @db.Timestamptz
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  payments          Payment[]
+  walletTransaction WalletTransaction?
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("deposits")
+}
+
+model Refund {
+  id             String       @id @default(uuid()) @db.Uuid
+  orderId        String       @map("order_id") @db.Uuid
+  orderItemId    String?      @unique @map("order_item_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  amount         Decimal      @db.Decimal(14, 2)
+  reason         String?
+  status         RefundStatus @default(PENDING)
+  idempotencyKey String       @unique @map("idempotency_key") @db.VarChar(100)
+  completedAt    DateTime?    @map("completed_at") @db.Timestamptz
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  order             Order              @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  orderItem         OrderItem?         @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  walletTransaction WalletTransaction?
+
+  @@index([orderId])
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("refunds")
 }
