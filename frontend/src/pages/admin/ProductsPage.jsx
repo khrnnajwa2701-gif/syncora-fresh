@@ -122,6 +122,26 @@ function VariantForm({ variant, submitLabel, onSubmit }) {
   );
 }
 
+function SkuForm({ variant, run }) {
+  const current = variant.providerProducts[0]?.providerSku ?? '';
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const sku = new FormData(event.currentTarget).get('sku').trim();
+    run(() => api.put(`/admin/provider/variants/${variant.id}/sku`, { sku: sku || null }));
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="mt-2 flex flex-wrap items-end gap-2">
+      <label className="min-w-40 flex-1 text-sm font-medium">
+        SKU Digiflazz
+        <input key={current} name="sku" defaultValue={current} maxLength={100} className={inputClass} />
+      </label>
+      <button type="submit" className={secondaryClass}>Simpan SKU</button>
+    </form>
+  );
+}
+
 function ProductItem({ product, can, run }) {
   const base = `/admin/products/${product.id}`;
 
@@ -155,6 +175,23 @@ function ProductItem({ product, can, run }) {
       </div>
 
       <div className="mt-3 flex flex-col gap-3">
+        {can('provider.settings') && (
+          <div>
+            <button
+              type="button"
+              className={secondaryClass}
+              onClick={() =>
+                run(() =>
+                  api.patch(`/admin/provider/products/${product.id}/fulfillment`, {
+                    fulfillmentType: product.fulfillmentType === 'MANUAL' ? 'AUTOMATIC' : 'MANUAL',
+                  }),
+                )
+              }
+            >
+              {product.fulfillmentType === 'MANUAL' ? 'Jadikan pengiriman otomatis' : 'Jadikan pengiriman manual'}
+            </button>
+          </div>
+        )}
         {product.variants.length === 0 && <p className="text-sm text-muted">Belum ada nominal, jadi produk ini belum tampil di toko.</p>}
         {product.variants.map((variant) => (
           <div key={`${variant.id}-${variant.updatedAt}`} className="rounded bg-surface p-3">
@@ -167,6 +204,7 @@ function ProductItem({ product, can, run }) {
             ) : (
               <p className="text-sm">{variant.name}: modal {formatRupiah(variant.costPrice)}, jual {formatRupiah(variant.sellingPrice)}</p>
             )}
+            {can('provider.settings') && <SkuForm variant={variant} run={run} />}
             <div className="mt-2 flex flex-wrap gap-2">
               {can('product.update') && (
                 <>

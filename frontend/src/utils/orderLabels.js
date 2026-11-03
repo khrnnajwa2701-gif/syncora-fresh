@@ -16,6 +16,14 @@ export const paymentStatusLabels = {
   REFUNDED: 'Dana dikembalikan',
 };
 
+export const fulfillmentLabels = {
+  PENDING: 'Menunggu',
+  PROCESSING: 'Sedang diproses',
+  SUCCESS: 'Terkirim',
+  FAILED: 'Gagal',
+  MANUAL_REQUIRED: 'Diproses admin',
+};
+
 export const paymentMethodLabels = {
   QRIS: 'QRIS',
   WALLET: 'Saldo SYNCORA',
@@ -26,3 +34,4 @@ const dateTime = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeSty
 export function formatDateTime(value) {
   return dateTime.format(new Date(value));
 }
+

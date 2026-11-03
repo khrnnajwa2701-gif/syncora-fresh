@@ -94,7 +94,13 @@ export async function getPublicProduct(slug) {
 export function listAdminProducts() {
   return prisma.product.findMany({
     orderBy: order,
-    include: { category: { select: { id: true, name: true } }, variants: { orderBy: order } },
+    include: {
+      category: { select: { id: true, name: true } },
+      variants: {
+        orderBy: order,
+        include: { providerProducts: { where: { provider: { code: 'DIGIFLAZZ' } }, select: { providerSku: true } } },
+      },
+    },
   });
 }
 
@@ -151,3 +157,4 @@ export async function deleteVariant(productId, variantId) {
     throw mapPrismaError(error, variantMessages);
   }
 }
+

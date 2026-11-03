@@ -5,7 +5,7 @@ import { useApiData } from '../../hooks/useApiData.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
 import { formatRupiah } from '../../utils/format.js';
-import { formatDateTime, orderStatusLabels, paymentMethodLabels, paymentStatusLabels } from '../../utils/orderLabels.js';
+import { formatDateTime, fulfillmentLabels, orderStatusLabels, paymentMethodLabels, paymentStatusLabels } from '../../utils/orderLabels.js';
 
 export function OrderDetailPage() {
   const { id } = useParams();
@@ -59,6 +59,8 @@ export function OrderDetailPage() {
             <div className="min-w-0">
               <p className="font-medium">{item.productSnapshot.productName}</p>
               <p className="text-sm text-muted">{item.productSnapshot.variantName}</p>
+              <p className="text-sm">Pengiriman: {fulfillmentLabels[item.fulfillmentStatus]}</p>
+              {item.serialNumber && <p className="break-all text-sm font-medium">Kode/SN: {item.serialNumber}</p>}
               {Object.values(item.destination).length > 0 && (
                 <p className="break-all text-sm text-muted">Tujuan: {Object.values(item.destination).join(' / ')}</p>
               )}
@@ -83,4 +85,5 @@ export function OrderDetailPage() {
     </section>
   );
 }
+
 

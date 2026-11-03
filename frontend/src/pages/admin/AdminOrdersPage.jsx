@@ -4,7 +4,7 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
 import { formatRupiah } from '../../utils/format.js';
-import { formatDateTime, orderStatusLabels, paymentMethodLabels, paymentStatusLabels } from '../../utils/orderLabels.js';
+import { formatDateTime, fulfillmentLabels, orderStatusLabels, paymentMethodLabels, paymentStatusLabels } from '../../utils/orderLabels.js';
 
 const LIMIT = 20;
 
@@ -28,6 +28,22 @@ export function AdminOrdersPage() {
     setActionError('');
     try {
       await api.post(`/admin/orders/${order.id}/refund`, { reason });
+      reload();
+    } catch (requestError) {
+      setActionError(getErrorMessage(requestError));
+    }
+  }
+
+  async function resolveItem(order, item, status) {
+    const label = status === 'SUCCESS' ? 'terkirim' : 'gagal dan refund ke saldo';
+    if (!window.confirm(`Tandai barang ini ${label}?`)) return;
+    let serialNumber;
+    if (status === 'SUCCESS') {
+      serialNumber = window.prompt('Kode atau SN untuk pembeli (boleh kosong)') || undefined;
+    }
+    setActionError('');
+    try {
+      await api.post(`/admin/orders/${order.id}/items/${item.id}/resolve`, { status, serialNumber });
       reload();
     } catch (requestError) {
       setActionError(getErrorMessage(requestError));
@@ -82,9 +98,20 @@ export function AdminOrdersPage() {
                 <p className="text-sm text-muted">{order.user.username}, {formatDateTime(order.createdAt)}</p>
                 <ul className="mt-1 text-sm">
                   {order.items.map((item) => (
-                    <li key={item.id} className="break-all">
+                    <li key={item.id} className="mt-1 break-all">
                       {item.productSnapshot.productName}, {item.productSnapshot.variantName}
                       {Object.values(item.destination).length > 0 && ` (tujuan: ${Object.values(item.destination).join(' / ')})`}
+                      <span className="block text-muted">
+                        {fulfillmentLabels[item.fulfillmentStatus]}
+                        {item.providerMessage ? `: ${item.providerMessage}` : ''}
+                        {item.serialNumber ? `, SN ${item.serialNumber}` : ''}
+                      </span>
+                      {item.fulfillmentStatus === 'MANUAL_REQUIRED' && user.permissions.includes('order.update') && (
+                        <span className="mt-1 flex flex-wrap gap-2">
+                          <button type="button" onClick={() => resolveItem(order, item, 'SUCCESS')} className="rounded border border-line px-3 py-1 hover:border-accent">Tandai terkirim</button>
+                          <button type="button" onClick={() => resolveItem(order, item, 'FAILED')} className="rounded border border-line px-3 py-1 hover:border-accent">Tandai gagal</button>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -116,4 +143,5 @@ export function AdminOrdersPage() {
     </section>
   );
 }
+
 

@@ -68,6 +68,7 @@ async function add() {
 
 async function remove() {
   const where = { slug: { startsWith: PREFIX } };
+  await prisma.providerProduct.deleteMany({ where: { variant: { product: where } } });
   await prisma.productVariant.deleteMany({ where: { product: where } });
   await prisma.product.deleteMany({ where });
   await prisma.category.deleteMany({ where });
@@ -90,3 +91,4 @@ try {
 } finally {
   await prisma.$disconnect();
 }
+
