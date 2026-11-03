@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { NotificationLink } from '../components/NotificationLink.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
@@ -23,6 +24,10 @@ export function CustomerLayout() {
             <NavLink to="/produk" className={navClass}>
               Semua produk
             </NavLink>
+            <NavLink to="/bantuan" className={navClass}>
+              Bantuan
+            </NavLink>
+            {user && <NotificationLink className={navClass} />}
             {user?.role === 'BUYER' && (
               <>
               <NavLink to="/saldo" className={navClass}>
@@ -66,6 +71,7 @@ export function CustomerLayout() {
     </div>
   );
 }
+
 
 
 

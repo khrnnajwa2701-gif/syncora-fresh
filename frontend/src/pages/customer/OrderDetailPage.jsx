@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PaymentPanel } from '../../components/PaymentPanel.jsx';
+import { ReviewForm } from '../../components/ReviewForm.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
@@ -12,6 +13,13 @@ export function OrderDetailPage() {
   const { loading, data, error, reload } = useApiData(`/orders/${id}`);
   const [actionError, setActionError] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const processing = data?.order.orderStatus === 'PROCESSING' || data?.order.orderStatus === 'PAID';
+
+  useEffect(() => {
+    if (!processing) return undefined;
+    const timer = setInterval(reload, 5000);
+    return () => clearInterval(timer);
+  }, [processing, reload]);
 
   async function handleCancel() {
     if (!window.confirm('Batalkan pesanan ini?')) return;
@@ -70,11 +78,18 @@ export function OrderDetailPage() {
         ))}
       </ul>
 
+      {Number(order.discountAmount) > 0 && (
+        <p className="mt-4 flex justify-between text-sm">
+          <span>Potongan voucher</span>
+          <span>-{formatRupiah(order.discountAmount)}</span>
+        </p>
+      )}
       <p className="mt-4 flex justify-between text-lg font-bold">
         <span>Total</span>
         <span className="text-accent">{formatRupiah(order.totalAmount)}</span>
       </p>
 
+      {order.orderStatus === 'SUCCESS' && order.items.map((item) => <ReviewForm key={item.id} item={item} />)}
       {canCancel && <PaymentPanel order={order} onPaid={reload} />}
       {actionError && <p role="alert" className="mt-4 text-sm font-medium">{actionError}</p>}
       {canCancel && (
@@ -85,5 +100,6 @@ export function OrderDetailPage() {
     </section>
   );
 }
+
 
 

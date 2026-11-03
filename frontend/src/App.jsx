@@ -6,13 +6,18 @@ import { AdminLayout } from './layouts/AdminLayout.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
 import { ActivityLogPage } from './pages/admin/ActivityLogPage.jsx';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage.jsx';
+import { AdminReviewsPage } from './pages/admin/AdminReviewsPage.jsx';
+import { AdminVouchersPage } from './pages/admin/AdminVouchersPage.jsx';
+import { ReportsPage } from './pages/admin/ReportsPage.jsx';
 import { CategoriesPage } from './pages/admin/CategoriesPage.jsx';
 import { DashboardPage } from './pages/admin/DashboardPage.jsx';
 import { ProductsPage } from './pages/admin/ProductsPage.jsx';
 import { UsersPage } from './pages/admin/UsersPage.jsx';
 import { CatalogPage } from './pages/customer/CatalogPage.jsx';
 import { HomePage } from './pages/customer/HomePage.jsx';
+import { FaqPage } from './pages/customer/FaqPage.jsx';
 import { LoginPage } from './pages/customer/LoginPage.jsx';
+import { NotificationsPage } from './pages/customer/NotificationsPage.jsx';
 import { NotFoundPage } from './pages/customer/NotFoundPage.jsx';
 import { OrderDetailPage } from './pages/customer/OrderDetailPage.jsx';
 import { OrdersPage } from './pages/customer/OrdersPage.jsx';
@@ -25,15 +30,22 @@ function App() {
     <Routes>
       <Route path="admin" element={<RequireStaff><AdminLayout /></RequireStaff>}>
         <Route index element={<DashboardPage />} />
+        <Route path="bantuan" element={<FaqPage />} />
+        <Route path="notifikasi" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
         <Route path="pesanan" element={<RequirePermission permission="order.read"><AdminOrdersPage /></RequirePermission>} />
         <Route path="produk" element={<RequirePermission permission="product.read"><ProductsPage /></RequirePermission>} />
         <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
+        <Route path="voucher" element={<RequirePermission permission="voucher.manage"><AdminVouchersPage /></RequirePermission>} />
+        <Route path="review" element={<RequirePermission permission="review.manage"><AdminReviewsPage /></RequirePermission>} />
+        <Route path="laporan" element={<RequirePermission permission="report.read"><ReportsPage /></RequirePermission>} />
         <Route path="pengguna" element={<RequirePermission permission="user.read"><UsersPage /></RequirePermission>} />
         <Route path="log" element={<RequirePermission permission="activity_log.read"><ActivityLogPage /></RequirePermission>} />
       </Route>
       <Route element={<CustomerLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="bantuan" element={<FaqPage />} />
+        <Route path="notifikasi" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
         <Route path="pesanan" element={<RequireAuth><OrdersPage /></RequireAuth>} />
         <Route path="pesanan/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
@@ -48,6 +60,8 @@ function App() {
 }
 
 export default App;
+
+
 
 
 

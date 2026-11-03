@@ -7,6 +7,9 @@ const menu = [
   { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read' },
   { to: '/admin/produk', label: 'Produk', permission: 'product.read' },
   { to: '/admin/kategori', label: 'Kategori', permission: 'category.manage' },
+  { to: '/admin/voucher', label: 'Voucher', permission: 'voucher.manage' },
+  { to: '/admin/review', label: 'Review', permission: 'review.manage' },
+  { to: '/admin/laporan', label: 'Laporan', permission: 'report.read' },
   { to: '/admin/pengguna', label: 'Pengguna', permission: 'user.read' },
   { to: '/admin/log', label: 'Log aktivitas', permission: 'activity_log.read' },
 ];
@@ -52,6 +55,7 @@ export function AdminLayout() {
     </div>
   );
 }
+
 
 
 
