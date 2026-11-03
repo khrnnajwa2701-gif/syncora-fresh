@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import * as service from '../services/product.service.js';
+import { audit } from '../utils/audit.js';
 import { idParamSchema } from '../validators/category.validator.js';
 import {
   createProductSchema,
@@ -33,34 +34,42 @@ adminProductRouter.get('/', requirePermission('product.read'), async (req, res) 
 
 adminProductRouter.post('/', requirePermission('product.create'), async (req, res) => {
   const product = await service.createProduct(createProductSchema.parse(req.body));
+  await audit(req, 'product.create', 'product', product.id, { slug: product.slug });
   res.status(201).json({ product });
 });
 
 adminProductRouter.patch('/:id', requirePermission('product.update'), async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
-  res.json({ product: await service.updateProduct(id, updateProductSchema.parse(req.body)) });
+  const product = await service.updateProduct(id, updateProductSchema.parse(req.body));
+  await audit(req, 'product.update', 'product', id, { fields: Object.keys(req.body) });
+  res.json({ product });
 });
 
 adminProductRouter.delete('/:id', requirePermission('product.delete'), async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   await service.deleteProduct(id);
+  await audit(req, 'product.delete', 'product', id);
   res.json({ message: 'Produk dihapus' });
 });
 
 adminProductRouter.post('/:id/variants', requirePermission('product.update'), async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   const variant = await service.createVariant(id, createVariantSchema.parse(req.body));
+  await audit(req, 'variant.create', 'variant', variant.id, { productId: id });
   res.status(201).json({ variant });
 });
 
 adminProductRouter.patch('/:id/variants/:variantId', requirePermission('product.update'), async (req, res) => {
   const { id, variantId } = variantParamSchema.parse(req.params);
   const variant = await service.updateVariant(id, variantId, updateVariantSchema.parse(req.body));
+  await audit(req, 'variant.update', 'variant', variantId, { fields: Object.keys(req.body) });
   res.json({ variant });
 });
 
 adminProductRouter.delete('/:id/variants/:variantId', requirePermission('product.delete'), async (req, res) => {
   const { id, variantId } = variantParamSchema.parse(req.params);
   await service.deleteVariant(id, variantId);
+  await audit(req, 'variant.delete', 'variant', variantId);
   res.json({ message: 'Variant dihapus' });
 });
+

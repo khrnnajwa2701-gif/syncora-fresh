@@ -258,3 +258,16 @@ test('slug ganda dan kategori tidak dikenal ditolak', async () => {
   });
   assert.equal(unknown.status, 409);
 });
+test('perubahan produk dan harga tercatat', async () => {
+  const product = await createProduct('log');
+  const variant = await createVariant(product.id);
+  await request('PATCH', `${adminPath}/${product.id}/variants/${variant.id}`, {
+    body: { sellingPrice: '110000' },
+    cookie: ownerCookie,
+  });
+
+  const created = await prisma.activityLog.findFirst({ where: { action: 'product.create', entityId: product.id } });
+  const updated = await prisma.activityLog.findFirst({ where: { action: 'variant.update', entityId: variant.id } });
+  assert.ok(created);
+  assert.deepEqual(updated.metadata, { fields: ['sellingPrice'] });
+});
