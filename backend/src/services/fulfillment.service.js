@@ -3,6 +3,7 @@ import { prisma } from '../config/database.js';
 import { settings } from '../config/settings.js';
 import { digiflazz } from '../integrations/digiflazz.js';
 import { AppError } from '../utils/AppError.js';
+import { createNotification } from './notification.service.js';
 import { orderEvents } from './orderEvents.js';
 import { refundOrder } from './wallet.service.js';
 
@@ -41,7 +42,11 @@ export async function settleOrder(orderId) {
   if (items.length === 0) return;
 
   if (items.every((item) => item.fulfillmentStatus === 'SUCCESS')) {
-    await prisma.order.updateMany({ where: { id: orderId, orderStatus: 'PROCESSING' }, data: { orderStatus: 'SUCCESS' } });
+    const done = await prisma.order.updateMany({ where: { id: orderId, orderStatus: 'PROCESSING' }, data: { orderStatus: 'SUCCESS' } });
+    if (done.count > 0) {
+      const order = await prisma.order.findUniqueOrThrow({ where: { id: orderId } });
+      await createNotification(null, order.userId, 'Pesanan berhasil', `Pesanan ${order.orderNumber} sudah terkirim.`);
+    }
     return;
   }
 
@@ -233,3 +238,4 @@ export async function resolveManualItem(req, orderId, itemId, { status, serialNu
 orderEvents.on('paid', (orderId) => {
   fulfillOrder(orderId).catch((error) => console.error('Gagal memproses pengiriman:', error.message));
 });
+

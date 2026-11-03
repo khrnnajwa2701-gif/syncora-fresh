@@ -4,6 +4,7 @@ import { settings } from '../config/settings.js';
 import { npay } from '../integrations/npay.js';
 import { AppError } from '../utils/AppError.js';
 import { applyWalletEntry } from './ledger.service.js';
+import { createNotification } from './notification.service.js';
 import { orderEvents } from './orderEvents.js';
 
 const GATEWAY = 'NPAY';
@@ -61,6 +62,7 @@ async function confirmPaidInTransaction(paymentId, amount, paidAt, source) {
     if (payment.depositId) {
       const deposit = await tx.deposit.findUniqueOrThrow({ where: { id: payment.depositId } });
       await tx.deposit.update({ where: { id: deposit.id }, data: { status: 'PAID', paidAt: paidTime } });
+      await createNotification(tx, deposit.userId, 'Deposit berhasil', `Deposit ${deposit.depositNumber} sudah masuk ke Saldo SYNCORA.`);
       await applyWalletEntry(tx, {
         userId: deposit.userId,
         type: 'CREDIT',
@@ -277,5 +279,6 @@ export async function handleNpayWebhook(rawBody, signature) {
     throw error;
   }
 }
+
 
 

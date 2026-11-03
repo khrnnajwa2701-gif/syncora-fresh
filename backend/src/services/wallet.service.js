@@ -3,6 +3,7 @@ import { prisma } from '../config/database.js';
 import { npay } from '../integrations/npay.js';
 import { AppError } from '../utils/AppError.js';
 import { applyWalletEntry } from './ledger.service.js';
+import { createNotification } from './notification.service.js';
 import { orderEvents } from './orderEvents.js';
 import { syncPayment } from './payment.service.js';
 
@@ -252,6 +253,7 @@ export async function refundOrder(req, orderId, reason) {
         ipAddress: req?.ip,
       },
     });
+    await createNotification(tx, order.userId, 'Dana dikembalikan', `Dana pesanan ${order.orderNumber} sudah masuk ke Saldo SYNCORA.`);
     return refund;
   });
 }
@@ -266,4 +268,5 @@ export async function reconcileWallets() {
     HAVING w.balance <> COALESCE(SUM(CASE WHEN t.type = 'CREDIT' THEN t.amount ELSE -t.amount END), 0)`;
   return { checked: await prisma.wallet.count(), mismatches };
 }
+
 

@@ -6,6 +6,7 @@ import { settings } from './config/settings.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
+import { adminReviewRouter, notificationRouter, reportRouter, reviewRouter } from './routes/engagement.routes.js';
 import { adminOrderRouter, orderRouter } from './routes/order.routes.js';
 import { providerRouter } from './routes/provider.routes.js';
 import './services/fulfillment.service.js';
@@ -39,6 +40,10 @@ app.use('/api/admin/products', adminProductRouter);
 app.use('/api/orders', orderRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/vouchers', voucherRouter);
+app.use('/api/reviews', reviewRouter);
+app.use('/api/notifications', notificationRouter);
+app.use('/api/admin/reviews', adminReviewRouter);
+app.use('/api/admin/reports', reportRouter);
 app.use('/api/admin/vouchers', adminVoucherRouter);
 app.use('/api/admin/orders', adminOrderRouter);
 app.use('/api/admin/provider', providerRouter);
@@ -46,6 +51,7 @@ app.use('/api/admin', adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
+
 
 
 
