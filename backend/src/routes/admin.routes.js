@@ -1,0 +1,48 @@
+import { Router } from 'express';
+import { authenticate, requirePermission } from '../middleware/auth.js';
+import * as service from '../services/adminUser.service.js';
+import {
+  createAdminSchema,
+  listLogsQuerySchema,
+  listUsersQuerySchema,
+  updatePermissionsSchema,
+  updateStatusSchema,
+} from '../validators/adminUser.validator.js';
+import { idParamSchema } from '../validators/category.validator.js';
+
+export const adminRouter = Router();
+
+adminRouter.use(authenticate);
+
+adminRouter.get('/dashboard', requirePermission('dashboard.read'), async (req, res) => {
+  res.json({ stats: await service.getDashboardStats() });
+});
+
+adminRouter.get('/users', requirePermission('user.read'), async (req, res) => {
+  res.json(await service.listUsers(listUsersQuerySchema.parse(req.query)));
+});
+
+adminRouter.post('/admins', requirePermission('admin.manage'), async (req, res) => {
+  const user = await service.createAdmin(req, createAdminSchema.parse(req.body));
+  res.status(201).json({ user });
+});
+
+adminRouter.patch('/users/:id/status', requirePermission('user.manage'), async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { status } = updateStatusSchema.parse(req.body);
+  res.json({ user: await service.updateUserStatus(req, id, status) });
+});
+
+adminRouter.get('/permissions', requirePermission('permission.manage'), async (req, res) => {
+  res.json({ permissions: await service.listAssignablePermissions() });
+});
+
+adminRouter.put('/admins/:id/permissions', requirePermission('permission.manage'), async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { permissions } = updatePermissionsSchema.parse(req.body);
+  res.json({ user: await service.updateAdminPermissions(req, id, permissions) });
+});
+
+adminRouter.get('/activity-logs', requirePermission('activity_log.read'), async (req, res) => {
+  res.json(await service.listActivityLogs(listLogsQuerySchema.parse(req.query)));
+});
