@@ -1,0 +1,17 @@
+# Data rahasia
+.env
+.env.*
+!.env.example
+
+# Paket hasil instalasi
+node_modules/
+
+# Hasil build frontend
+dist/
+
+# Log
+*.log
+
+# File sistem
+.DS_Store
+Thumbs.db
