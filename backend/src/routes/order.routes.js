@@ -3,6 +3,8 @@ import rateLimit from 'express-rate-limit';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import * as service from '../services/order.service.js';
 import * as payments from '../services/payment.service.js';
+import * as wallet from '../services/wallet.service.js';
+import { refundSchema } from '../validators/wallet.validator.js';
 import { AppError } from '../utils/AppError.js';
 import { idParamSchema } from '../validators/category.validator.js';
 import {
@@ -20,7 +22,7 @@ const createLimiter = rateLimit({
   message: { message: 'Terlalu banyak permintaan. Coba lagi nanti.' },
 });
 
-function requireBuyer(req, res, next) {
+export function requireBuyer(req, res, next) {
   if (req.user.role.name !== 'BUYER') {
     throw new AppError(403, 'Pembelian hanya untuk akun pembeli');
   }
@@ -56,6 +58,11 @@ orderRouter.post('/:id/payments/qris', createLimiter, async (req, res) => {
   res.json({ payment: await payments.startQrisPayment(req.user.id, id) });
 });
 
+orderRouter.post('/:id/payments/wallet', createLimiter, async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  res.json({ order: await wallet.payOrderWithWallet(req.user.id, id) });
+});
+
 orderRouter.get('/:id/payment', async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   res.json(await payments.getOrderPayment(req.user.id, id));
@@ -69,8 +76,15 @@ adminOrderRouter.get('/', async (req, res) => {
   res.json(await service.listAdminOrders(adminListOrdersQuerySchema.parse(req.query)));
 });
 
+adminOrderRouter.post('/:id/refund', requirePermission('refund.process'), async (req, res) => {
+  const { id } = idParamSchema.parse(req.params);
+  const { reason } = refundSchema.parse(req.body);
+  res.status(201).json({ refund: await wallet.refundOrder(req, id, reason) });
+});
+
 adminOrderRouter.get('/:id', async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   res.json({ order: await service.getAdminOrder(id) });
 });
+
 

@@ -7,6 +7,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { adminOrderRouter, orderRouter } from './routes/order.routes.js';
+import { walletRouter } from './routes/wallet.routes.js';
 import { webhookRouter } from './routes/webhook.routes.js';
 import { adminCategoryRouter, publicCategoryRouter } from './routes/category.routes.js';
 import { adminProductRouter, publicProductRouter } from './routes/product.routes.js';
@@ -33,11 +34,13 @@ app.use('/api/admin/categories', adminCategoryRouter);
 app.use('/api/products', publicProductRouter);
 app.use('/api/admin/products', adminProductRouter);
 app.use('/api/orders', orderRouter);
+app.use('/api/wallet', walletRouter);
 app.use('/api/admin/orders', adminOrderRouter);
 app.use('/api/admin', adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
+
 
 
 

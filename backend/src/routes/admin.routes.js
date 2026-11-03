@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import * as service from '../services/adminUser.service.js';
+import * as wallet from '../services/wallet.service.js';
+import { paginationQuerySchema } from '../validators/wallet.validator.js';
 import {
   createAdminSchema,
   listLogsQuerySchema,
@@ -16,6 +18,14 @@ adminRouter.use(authenticate);
 
 adminRouter.get('/dashboard', requirePermission('dashboard.read'), async (req, res) => {
   res.json({ stats: await service.getDashboardStats() });
+});
+
+adminRouter.get('/deposits', requirePermission('deposit.read'), async (req, res) => {
+  res.json(await wallet.listAdminDeposits(paginationQuerySchema.parse(req.query)));
+});
+
+adminRouter.get('/wallets/reconciliation', requirePermission('wallet.adjust'), async (req, res) => {
+  res.json(await wallet.reconcileWallets());
 });
 
 adminRouter.get('/users', requirePermission('user.read'), async (req, res) => {
@@ -46,3 +56,4 @@ adminRouter.put('/admins/:id/permissions', requirePermission('permission.manage'
 adminRouter.get('/activity-logs', requirePermission('activity_log.read'), async (req, res) => {
   res.json(await service.listActivityLogs(listLogsQuerySchema.parse(req.query)));
 });
+
