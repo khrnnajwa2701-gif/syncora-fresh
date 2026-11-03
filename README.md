@@ -34,3 +34,13 @@ Buat database PostgreSQL `syncora_v2`, isi `DATABASE_URL` di `backend/.env`, lal
     npm run db:seed
     node --env-file=.env scripts/check-db.js
     node --env-file=.env scripts/verify-db.js
+
+## Akun OWNER
+
+Akun OWNER dibuat dari folder `backend` dan hanya bisa dibuat sekali:
+
+    node --env-file=.env scripts/create-owner.js
+
+Tes otomatis memakai database `syncora_v2_test` dan file `backend/.env.test`:
+
+    npm test
