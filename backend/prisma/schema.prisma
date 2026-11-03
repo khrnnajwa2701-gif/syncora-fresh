@@ -257,14 +257,17 @@ model OrderItem {
   fulfillmentStatus    FulfillmentStatus @default(PENDING) @map("fulfillment_status")
   fulfillmentReference String            @unique @default(uuid()) @map("fulfillment_reference") @db.VarChar(64)
   providerReferenceId  String?           @map("provider_reference_id") @db.VarChar(100)
+  serialNumber         String?           @map("serial_number")
+  providerMessage      String?           @map("provider_message")
   createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
-  order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  refund  Refund?
-  review  Review?
-  product Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
-  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  order        Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  refund       Refund?
+  review       Review?
+  providerLogs ProviderLog[]
+  product      Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant      ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
   @@index([productId])
@@ -536,4 +539,20 @@ model UserPermission {
   @@id([userId, permissionId])
   @@index([permissionId])
   @@map("user_permissions")
+}
+
+model ProviderLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  orderItemId String   @map("order_item_id") @db.Uuid
+  action      String   @db.VarChar(50)
+  status      String?  @db.VarChar(30)
+  rc          String?  @db.VarChar(10)
+  message     String?
+  price       Decimal? @db.Decimal(14, 2)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([orderItemId, createdAt])
+  @@map("provider_logs")
 }

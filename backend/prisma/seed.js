@@ -31,6 +31,12 @@ try {
       await tx.permission.upsert({ where: { key }, update: {}, create: { key } });
     }
 
+    await tx.provider.upsert({
+      where: { code: 'DIGIFLAZZ' },
+      update: {},
+      create: { code: 'DIGIFLAZZ', name: 'Digiflazz' },
+    });
+
     const owner = await tx.role.findUniqueOrThrow({ where: { name: 'OWNER' } });
     const admin = await tx.role.findUniqueOrThrow({ where: { name: 'ADMIN' } });
     const allPermissions = await tx.permission.findMany({ where: { key: { in: permissions } } });
@@ -59,4 +65,5 @@ try {
 } finally {
   await prisma.$disconnect();
 }
+
 
