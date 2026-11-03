@@ -23,11 +23,14 @@ model User {
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
-  role     Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
-  orders   Order[]
-  wallet   Wallet?
-  deposits Deposit[]
-  refunds  Refund[]
+  role          Role           @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  orders        Order[]
+  wallet        Wallet?
+  reviews       Review[]
+  notifications Notification[]
+  activityLogs  ActivityLog[]
+  deposits      Deposit[]
+  refunds       Refund[]
 
   @@index([roleId])
   @@map("users")
@@ -109,6 +112,7 @@ model Product {
 
   category   Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variants   ProductVariant[]
+  reviews    Review[]
   orderItems OrderItem[]
 
   @@index([categoryId])
@@ -211,6 +215,7 @@ model Order {
   userId         String        @map("user_id") @db.Uuid
   subtotal       Decimal       @db.Decimal(14, 2)
   discountAmount Decimal       @default(0) @map("discount_amount") @db.Decimal(14, 2)
+  voucherId      String?       @map("voucher_id") @db.Uuid
   totalAmount    Decimal       @map("total_amount") @db.Decimal(14, 2)
   paymentMethod  PaymentMethod @map("payment_method")
   paymentStatus  PaymentStatus @default(UNPAID) @map("payment_status")
@@ -224,7 +229,9 @@ model Order {
   payments           Payment[]
   refunds            Refund[]
   walletTransactions WalletTransaction[]
+  voucher            Voucher?            @relation(fields: [voucherId], references: [id], onDelete: Restrict)
 
+  @@index([voucherId])
   @@index([userId, createdAt])
   @@index([orderStatus])
   @@index([paymentStatus])
@@ -250,6 +257,7 @@ model OrderItem {
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Restrict)
   refund  Refund?
+  review  Review?
   product Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
   variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
 
@@ -410,4 +418,99 @@ model Refund {
   @@index([userId, createdAt])
   @@index([status])
   @@map("refunds")
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  HIDDEN
+}
+
+model Voucher {
+  id            String       @id @default(uuid()) @db.Uuid
+  code          String       @unique @db.VarChar(50)
+  description   String?
+  discountType  DiscountType @map("discount_type")
+  discountValue Decimal      @map("discount_value") @db.Decimal(14, 2)
+  maxDiscount   Decimal?     @map("max_discount") @db.Decimal(14, 2)
+  minPurchase   Decimal      @default(0) @map("min_purchase") @db.Decimal(14, 2)
+  usageLimit    Int?         @map("usage_limit")
+  usagePerUser  Int?         @map("usage_per_user")
+  usedCount     Int          @default(0) @map("used_count")
+  startsAt      DateTime?    @map("starts_at") @db.Timestamptz
+  endsAt        DateTime?    @map("ends_at") @db.Timestamptz
+  isActive      Boolean      @default(true) @map("is_active")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  orders Order[]
+
+  @@index([isActive])
+  @@map("vouchers")
+}
+
+model Review {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  productId   String       @map("product_id") @db.Uuid
+  orderItemId String       @unique @map("order_item_id") @db.Uuid
+  rating      Int
+  comment     String?
+  status      ReviewStatus @default(PENDING)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([productId, status])
+  @@map("reviews")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  title     String    @db.VarChar(150)
+  message   String
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model ActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(100)
+  entityType String?  @map("entity_type") @db.VarChar(50)
+  entityId   String?  @map("entity_id") @db.VarChar(100)
+  metadata   Json?
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@map("activity_logs")
+}
+
+model SystemSetting {
+  key         String   @id @db.VarChar(100)
+  value       Json
+  description String?
+  isPublic    Boolean  @default(false) @map("is_public")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("system_settings")
 }
