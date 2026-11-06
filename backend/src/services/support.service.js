@@ -35,6 +35,8 @@ const ticketSummarySelect = {
   order: { select: { orderNumber: true } },
 };
 
+export const attachmentSelect = { id: true, originalFilename: true, mimeType: true, fileSize: true, createdAt: true };
+
 const staffWhere = {
   status: 'ACTIVE',
   OR: [
@@ -192,10 +194,14 @@ export async function getMyTicket(userId, id) {
     select: {
       ...ticketSummarySelect,
       description: true,
+      attachments: { where: { messageId: null }, orderBy: { createdAt: 'asc' }, select: attachmentSelect },
       messages: {
         where: { isInternal: false },
         orderBy: { createdAt: 'asc' },
-        select: { id: true, message: true, senderRole: true, createdAt: true },
+        select: {
+          id: true, message: true, senderRole: true, createdAt: true,
+          attachments: { orderBy: { createdAt: 'asc' }, select: attachmentSelect },
+        },
       },
       events: {
         where: { eventType: { in: ['CREATED', 'STATUS_CHANGED', 'CONFIRMED'] } },
@@ -295,12 +301,14 @@ export async function getAdminTicket(id, { canSeeInternal }) {
       description: true,
       user: { select: { id: true, username: true, email: true, phone: true } },
       assignedAdmin: { select: { id: true, username: true } },
+      attachments: { where: { messageId: null }, orderBy: { createdAt: 'asc' }, select: attachmentSelect },
       messages: {
         where: canSeeInternal ? {} : { isInternal: false },
         orderBy: { createdAt: 'asc' },
         select: {
           id: true, message: true, senderRole: true, isInternal: true, createdAt: true,
           sender: { select: { id: true, username: true } },
+          attachments: { orderBy: { createdAt: 'asc' }, select: attachmentSelect },
         },
       },
       events: {

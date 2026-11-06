@@ -1,12 +1,16 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import { getPermissionKeys } from '../services/auth.service.js';
 import * as support from '../services/support.service.js';
+import * as attachments from '../services/supportAttachment.service.js';
+import { AppError } from '../utils/AppError.js';
 import { audit } from '../utils/audit.js';
 import {
   adminListTicketsQuerySchema,
   assignSchema,
+  attachmentIdParamSchema,
+  attachmentQuerySchema,
   categoryIdParamSchema,
   createCategorySchema,
   createTicketSchema,
@@ -38,6 +42,54 @@ const messageLimiter = rateLimit({
   keyGenerator: perUser,
   message: limiterMessage,
 });
+
+const uploadLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: perUser,
+  message: limiterMessage,
+});
+
+const imageParser = express.raw({ type: attachments.ALLOWED_TYPES, limit: attachments.MAX_FILE_SIZE });
+
+function rawImage(req, res, next) {
+  imageParser(req, res, (error) => {
+    if (error?.type === 'entity.too.large') {
+      next(new AppError(413, 'Ukuran file maksimal 2 MB'));
+      return;
+    }
+    next(error);
+  });
+}
+
+function uploadInput(req, scope) {
+  const { id } = ticketIdParamSchema.parse(req.params);
+  const { messageId } = attachmentQuerySchema.parse(req.query);
+  return {
+    uploader: req.user,
+    ticketId: id,
+    messageId,
+    declaredType: (req.get('content-type') ?? '').split(';')[0].trim().toLowerCase(),
+    buffer: req.body,
+    filename: req.get('x-file-name'),
+    scope,
+  };
+}
+
+function sendAttachment(res, { attachment, data }) {
+  const asciiName = attachment.originalFilename.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
+  res.set({
+    'Content-Type': attachment.mimeType,
+    'Content-Length': String(data.length),
+    'Content-Disposition': `inline; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(attachment.originalFilename)}`,
+    'Cache-Control': 'private, no-store',
+    'Content-Security-Policy': "default-src 'none'",
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.send(data);
+}
 
 // ---------- Pembeli: /api/support ----------
 
@@ -74,6 +126,18 @@ supportRouter.post('/tickets/:id/confirm', async (req, res) => {
   const ticket = await support.confirmResolved(req.user, id);
   await audit(req, 'support.ticket.confirm', 'support_ticket', id);
   res.json({ ticket });
+});
+
+supportRouter.post('/tickets/:id/attachments', uploadLimiter, rawImage, async (req, res) => {
+  const input = uploadInput(req, 'buyer');
+  const attachment = await attachments.saveAttachment(input);
+  await audit(req, 'support.attachment.upload', 'support_ticket', input.ticketId, { attachmentId: attachment.id, size: attachment.fileSize });
+  res.status(201).json({ attachment });
+});
+
+supportRouter.get('/attachments/:attachmentId', async (req, res) => {
+  const { attachmentId } = attachmentIdParamSchema.parse(req.params);
+  sendAttachment(res, await attachments.readAttachment(attachmentId, { userId: req.user.id, staff: false }));
 });
 
 // ---------- Admin dan Owner: /api/admin/support ----------
@@ -149,4 +213,20 @@ adminSupportRouter.patch('/categories/:categoryId', requirePermission('support.m
   const category = await support.updateCategory(categoryId, input);
   await audit(req, 'support.category.update', 'support_category', String(categoryId), input);
   res.json({ category });
+});
+
+adminSupportRouter.post('/tickets/:id/attachments', requirePermission('support.read', 'support.reply'), uploadLimiter, rawImage, async (req, res) => {
+  const input = uploadInput(req, 'staff');
+  const attachment = await attachments.saveAttachment(input);
+  await audit(req, 'support.attachment.upload', 'support_ticket', input.ticketId, { attachmentId: attachment.id, size: attachment.fileSize });
+  res.status(201).json({ attachment });
+});
+
+adminSupportRouter.get('/attachments/:attachmentId', requirePermission('support.read'), async (req, res) => {
+  const { attachmentId } = attachmentIdParamSchema.parse(req.params);
+  const keys = await getPermissionKeys(req.user);
+  sendAttachment(res, await attachments.readAttachment(attachmentId, {
+    staff: true,
+    canSeeInternal: keys.includes('support.internal_note'),
+  }));
 });

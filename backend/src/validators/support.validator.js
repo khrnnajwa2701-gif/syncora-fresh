@@ -56,3 +56,6 @@ export const createCategorySchema = z.strictObject({
 
 export const updateCategorySchema = createCategorySchema.partial()
   .refine((value) => Object.keys(value).length > 0, 'Tidak ada perubahan');
+
+export const attachmentIdParamSchema = z.object({ attachmentId: z.uuid('Lampiran tidak valid') });
+export const attachmentQuerySchema = z.object({ messageId: z.uuid('Pesan tidak valid').optional() });

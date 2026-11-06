@@ -20,3 +20,4 @@ generated/
 
 # Backup database
 backups/
+storage/
