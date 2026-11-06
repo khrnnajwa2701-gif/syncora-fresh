@@ -5,6 +5,8 @@ import { useTheme } from '../hooks/useTheme.js';
 const menu = [
   { to: '/admin', label: 'Dashboard', end: true },
   { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read' },
+  { to: '/admin/tiket', label: 'Tiket bantuan', permission: 'support.read' },
+  { to: '/admin/kategori-bantuan', label: 'Kategori bantuan', permission: 'support.manage_categories' },
   { to: '/admin/produk', label: 'Produk', permission: 'product.read' },
   { to: '/admin/kategori', label: 'Kategori', permission: 'category.manage' },
   { to: '/admin/deposit', label: 'Deposit', permission: 'deposit.read' },

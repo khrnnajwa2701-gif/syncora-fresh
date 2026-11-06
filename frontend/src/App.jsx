@@ -15,6 +15,9 @@ import { CategoriesPage } from './pages/admin/CategoriesPage.jsx';
 import { DashboardPage } from './pages/admin/DashboardPage.jsx';
 import { ProductsPage } from './pages/admin/ProductsPage.jsx';
 import { UsersPage } from './pages/admin/UsersPage.jsx';
+import { AdminSupportCategoriesPage } from './pages/admin/AdminSupportCategoriesPage.jsx';
+import { AdminSupportTicketDetailPage } from './pages/admin/AdminSupportTicketDetailPage.jsx';
+import { AdminSupportTicketsPage } from './pages/admin/AdminSupportTicketsPage.jsx';
 import { BuyerDashboardPage } from './pages/customer/BuyerDashboardPage.jsx';
 import { CatalogPage } from './pages/customer/CatalogPage.jsx';
 import { CheckTransactionPage } from './pages/customer/CheckTransactionPage.jsx';
@@ -47,6 +50,9 @@ function App() {
         <Route path="notifikasi" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
         <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
         <Route path="pesanan" element={<RequirePermission permission="order.read"><AdminOrdersPage /></RequirePermission>} />
+        <Route path="tiket" element={<RequirePermission permission="support.read"><AdminSupportTicketsPage /></RequirePermission>} />
+        <Route path="tiket/:id" element={<RequirePermission permission="support.read"><AdminSupportTicketDetailPage /></RequirePermission>} />
+        <Route path="kategori-bantuan" element={<RequirePermission permission="support.manage_categories"><AdminSupportCategoriesPage /></RequirePermission>} />
         <Route path="produk" element={<RequirePermission permission="product.read"><ProductsPage /></RequirePermission>} />
         <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
         <Route path="deposit" element={<RequirePermission permission="deposit.read"><AdminDepositsPage /></RequirePermission>} />
