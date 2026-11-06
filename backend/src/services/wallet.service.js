@@ -100,7 +100,7 @@ async function payOrderInTransaction(userId, orderId) {
 }
 
 function createDepositNumber() {
-  const date = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()).replaceAll('-', '');
   return `DEP-${date}-${randomBytes(5).toString('hex').toUpperCase()}`;
 }
 

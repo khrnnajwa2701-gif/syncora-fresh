@@ -82,7 +82,7 @@ export async function getPublicProduct(slug) {
       category: { select: { name: true, slug: true } },
       variants: {
         where: { isActive: true },
-        orderBy: order,
+        orderBy: { sellingPrice: 'asc' },
         select: { id: true, name: true, sellingPrice: true, stockStatus: true },
       },
     },

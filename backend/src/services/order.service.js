@@ -50,7 +50,7 @@ const adminOrderSelect = {
 };
 
 function createOrderNumber() {
-  const date = new Date().toISOString().slice(0, 10).replaceAll('-', '');
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()).replaceAll('-', '');
   return `SYN-${date}-${randomBytes(5).toString('hex').toUpperCase()}`;
 }
 
