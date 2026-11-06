@@ -49,7 +49,8 @@ export async function registerBuyer({ username, email, password, phone }) {
 }
 
 export async function login({ email, password }) {
-  const user = await prisma.user.findUnique({ where: { email }, include: userInclude });
+  const where = email.includes('@') ? { email } : { username: email };
+  const user = await prisma.user.findUnique({ where, include: userInclude });
   const passwordValid = await verifyPassword(user?.passwordHash ?? dummyHash, password);
 
   if (!user || !passwordValid) {

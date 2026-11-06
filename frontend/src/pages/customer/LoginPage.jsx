@@ -38,8 +38,8 @@ export function LoginPage() {
       <h1 className="font-display text-4xl font-bold">Masuk</h1>
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
         <label className="text-sm font-medium">
-          Email
-          <input name="email" type="email" autoComplete="email" required className={inputClass} />
+          Email atau username
+          <input name="email" type="text" autoComplete="username" required className={inputClass} />
         </label>
         <label className="text-sm font-medium">
           Password

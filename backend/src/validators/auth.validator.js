@@ -10,7 +10,7 @@ export const registerSchema = z.strictObject({
 });
 
 export const loginSchema = z.strictObject({
-  email,
+  email: z.string().trim().toLowerCase().min(3).max(255),
   password: z.string().min(1).max(128),
 });
 
