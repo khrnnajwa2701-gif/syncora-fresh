@@ -3,6 +3,7 @@ import { useApiData } from '../../hooks/useApiData.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
+import { PasswordInput } from '../../components/PasswordInput.jsx';
 
 const inputClass = 'mt-1 w-full rounded border border-line bg-surface px-3 py-2 text-text';
 const primaryClass = 'rounded bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-60';
@@ -91,7 +92,7 @@ function AdminForm({ onCreated }) {
         </label>
         <label className="text-sm font-medium">
           Password, minimal 12 karakter
-          <input name="password" type="password" required minLength={12} autoComplete="new-password" className={inputClass} />
+          <PasswordInput name="password" required minLength={12} autoComplete="new-password" className={inputClass} />
         </label>
       </div>
       {error && <p role="alert" className="mt-2 text-sm font-medium">{error}</p>}

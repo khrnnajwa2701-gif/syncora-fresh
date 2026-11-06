@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useApiData } from '../../hooks/useApiData.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
+import { PasswordInput } from '../../components/PasswordInput.jsx';
 
 const inputClass = 'mt-1 w-full rounded border border-line bg-surface px-3 py-2.5 text-text';
 const buttonClass = 'mt-3 rounded bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-60';
@@ -75,9 +76,9 @@ export function ProfilePage() {
 
       <form onSubmit={savePassword} className="mt-10 flex flex-col gap-3">
         <h2 className="font-display text-2xl font-bold">Ganti password</h2>
-        <label className="text-sm font-medium">Password saat ini<input name="currentPassword" type="password" autoComplete="current-password" required className={inputClass} /></label>
-        <label className="text-sm font-medium">Password baru, minimal 8 karakter<input name="newPassword" type="password" autoComplete="new-password" minLength={8} required className={inputClass} /></label>
-        <label className="text-sm font-medium">Ulangi password baru<input name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required className={inputClass} /></label>
+        <label className="text-sm font-medium">Password saat ini<PasswordInput name="currentPassword" autoComplete="current-password" required className={inputClass} /></label>
+        <label className="text-sm font-medium">Password baru, minimal 8 karakter<PasswordInput name="newPassword" autoComplete="new-password" minLength={8} required className={inputClass} /></label>
+        <label className="text-sm font-medium">Ulangi password baru<PasswordInput name="confirmPassword" autoComplete="new-password" minLength={8} required className={inputClass} /></label>
         {passwordMessage && <p role="status" className="text-sm font-medium">{passwordMessage}</p>}
         <div><button type="submit" disabled={saving} className={buttonClass}>Ganti password</button></div>
       </form>

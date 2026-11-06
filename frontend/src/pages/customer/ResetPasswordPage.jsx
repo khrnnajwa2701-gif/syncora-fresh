@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
+import { PasswordInput } from '../../components/PasswordInput.jsx';
 
 const inputClass = 'mt-1 w-full rounded border border-line bg-surface px-3 py-2.5 text-text';
 
@@ -55,11 +56,11 @@ export function ResetPasswordPage() {
       <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
         <label className="text-sm font-medium">
           Password baru
-          <input name="newPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required className={inputClass} />
+          <PasswordInput name="newPassword" autoComplete="new-password" minLength={8} maxLength={128} required className={inputClass} />
         </label>
         <label className="text-sm font-medium">
           Ulangi password baru
-          <input name="confirmPassword" type="password" autoComplete="new-password" minLength={8} maxLength={128} required className={inputClass} />
+          <PasswordInput name="confirmPassword" autoComplete="new-password" minLength={8} maxLength={128} required className={inputClass} />
         </label>
         {error && <p role="alert" className="text-sm font-medium">{error}</p>}
         <button type="submit" disabled={submitting} className="rounded bg-accent px-5 py-3 font-bold text-on-accent disabled:opacity-60">

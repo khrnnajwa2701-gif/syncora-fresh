@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
 import { getErrorMessage } from '../../utils/apiError.js';
+import { PasswordInput } from '../../components/PasswordInput.jsx';
 
 const inputClass = 'mt-1 w-full rounded border border-line bg-surface px-3 py-2.5 text-text';
 
@@ -51,7 +52,7 @@ export function RegisterPage() {
         </label>
         <label className="text-sm font-medium">
           Password, minimal 8 karakter
-          <input name="password" type="password" autoComplete="new-password" minLength={8} required className={inputClass} />
+          <PasswordInput name="password" autoComplete="new-password" minLength={8} required className={inputClass} />
         </label>
         {error && <p role="alert" className="text-sm font-medium">{error}</p>}
         <button type="submit" disabled={submitting} className="rounded bg-accent px-5 py-3 font-bold text-on-accent disabled:opacity-60">
