@@ -1,3 +1,6 @@
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth.js';
+
 const questions = [
   {
     question: 'Bagaimana cara membeli?',
@@ -22,10 +25,26 @@ const questions = [
 ];
 
 export function FaqPage() {
+  const { user } = useAuth();
+
   return (
     <section className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="font-display text-4xl font-bold">Bantuan</h1>
-      <div className="mt-6 divide-y divide-line border-y border-line">
+      <h1 className="font-display text-4xl font-bold">Pusat bantuan</h1>
+      <p className="mt-3 max-w-prose text-muted">
+        Cari jawabannya di bawah. Kalau belum terjawab, kirim tiket bantuan, dan tim SYNCORA akan membalas di halaman tiketmu.
+      </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link to="/bantuan/tiket/baru" className="rounded bg-accent px-5 py-3 font-bold text-on-accent">
+          Buat tiket bantuan
+        </Link>
+        {user && (
+          <Link to="/bantuan/tiket" className="rounded border border-line px-5 py-3 font-medium hover:border-accent">
+            Tiket saya
+          </Link>
+        )}
+      </div>
+      <h2 className="mt-10 font-display text-2xl font-bold">Pertanyaan umum</h2>
+      <div className="mt-4 divide-y divide-line border-y border-line">
         {questions.map((item) => (
           <details key={item.question} className="py-4">
             <summary className="cursor-pointer font-medium">{item.question}</summary>

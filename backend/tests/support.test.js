@@ -94,7 +94,7 @@ before(async () => {
   u.agent = await createUser('sup_agen', 'ADMIN', ['support.read', 'support.reply']);
   u.lead = await createUser('sup_lead', 'ADMIN', LEAD_PERMISSIONS);
   u.noPerm = await createUser('sup_tanpa', 'ADMIN', ['order.read']);
-  category = await prisma.supportCategory.findFirstOrThrow({ where: { slug: 'pesanan' } });
+  category = await prisma.supportCategory.findFirstOrThrow({ where: { slug: 'lainnya' } });
   server = app.listen(0);
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -310,4 +310,20 @@ test('aktivitas penting tercatat di log aktivitas', async () => {
     'support.ticket.status', 'support.ticket.assign', 'support.ticket.confirm', 'support.category.create']) {
     assert.ok(kinds.has(action), `${action} belum tercatat`);
   }
+});
+
+test('kategori transaksi wajib memilih pesanan milik sendiri', async () => {
+  const orderCategory = await prisma.supportCategory.findFirstOrThrow({ where: { slug: 'pesanan' } });
+  assert.equal(orderCategory.requiresOrder, true);
+  const base = { categoryId: orderCategory.id, subject: 'Pesanan bermasalah', description: 'Pesanan saya belum diproses sejak tadi.' };
+
+  assert.equal((await api(u.other, 'POST', '/support/tickets', base)).status, 400);
+  const theirs = await createOrder(u.buyer);
+  assert.equal((await api(u.other, 'POST', '/support/tickets', { ...base, orderNumber: theirs.orderNumber })).status, 400);
+  const mine = await createOrder(u.other);
+  assert.equal((await api(u.other, 'POST', '/support/tickets', { ...base, orderNumber: mine.orderNumber })).status, 201);
+
+  const categories = await api(u.other, 'GET', '/support/categories');
+  assert.equal(categories.body.categories.find((item) => item.slug === 'pesanan').requiresOrder, true);
+  assert.equal(categories.body.categories.find((item) => item.slug === 'akun').requiresOrder, false);
 });

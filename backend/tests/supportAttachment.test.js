@@ -90,7 +90,7 @@ before(async () => {
   u.agent = await createUser('lmp_agen', 'ADMIN', ['support.read', 'support.reply']);
   u.lead = await createUser('lmp_lead', 'ADMIN', ['support.read', 'support.reply', 'support.internal_note', 'support.update_status']);
   u.noPerm = await createUser('lmp_tanpa', 'ADMIN', ['order.read']);
-  category = await prisma.supportCategory.findFirstOrThrow({ where: { slug: 'pembayaran' } });
+  category = await prisma.supportCategory.findFirstOrThrow({ where: { slug: 'kendala-teknis' } });
   server = app.listen(0);
   await once(server, 'listening');
   baseUrl = `http://127.0.0.1:${server.address().port}`;

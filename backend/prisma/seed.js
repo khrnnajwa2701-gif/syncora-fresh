@@ -24,12 +24,12 @@ const adminPermissions = [
 ];
 
 const supportCategories = [
-  { name: 'Pembayaran', slug: 'pembayaran' },
+  { name: 'Pembayaran', slug: 'pembayaran', requiresOrder: true },
   { name: 'Deposit dan saldo', slug: 'deposit-saldo' },
-  { name: 'Pesanan', slug: 'pesanan' },
-  { name: 'Top up produk', slug: 'top-up-produk' },
+  { name: 'Pesanan', slug: 'pesanan', requiresOrder: true },
+  { name: 'Top up produk', slug: 'top-up-produk', requiresOrder: true },
   { name: 'Akun', slug: 'akun' },
-  { name: 'Refund', slug: 'refund' },
+  { name: 'Refund', slug: 'refund', requiresOrder: true },
   { name: 'Produk', slug: 'produk' },
   { name: 'Kendala teknis', slug: 'kendala-teknis' },
   { name: 'Lainnya', slug: 'lainnya' },

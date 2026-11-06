@@ -102,8 +102,8 @@ export function listCategories({ activeOnly }) {
     where: activeOnly ? { isActive: true } : {},
     orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
     select: activeOnly
-      ? { id: true, name: true, slug: true, description: true }
-      : { id: true, name: true, slug: true, description: true, isActive: true, sortOrder: true, _count: { select: { tickets: true } } },
+      ? { id: true, name: true, slug: true, description: true, requiresOrder: true }
+      : { id: true, name: true, slug: true, description: true, requiresOrder: true, isActive: true, sortOrder: true, _count: { select: { tickets: true } } },
   });
 }
 
@@ -163,6 +163,9 @@ export async function createTicket(user, { categoryId, subject, description, ord
       throw new AppError(400, 'Nomor pesanan tidak ditemukan di akunmu');
     }
     orderId = order.id;
+  }
+  if (category.requiresOrder && !orderId) {
+    throw new AppError(400, 'Kategori ini wajib memilih pesanan yang bermasalah');
   }
 
   return prisma.$transaction(async (tx) => {

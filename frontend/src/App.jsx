@@ -30,6 +30,9 @@ import { RegisterPage } from './pages/customer/RegisterPage.jsx';
 import { ForgotPasswordPage } from './pages/customer/ForgotPasswordPage.jsx';
 import { ResetPasswordPage } from './pages/customer/ResetPasswordPage.jsx';
 import { WalletPage } from './pages/customer/WalletPage.jsx';
+import { NewSupportTicketPage } from './pages/customer/NewSupportTicketPage.jsx';
+import { SupportTicketDetailPage } from './pages/customer/SupportTicketDetailPage.jsx';
+import { SupportTicketsPage } from './pages/customer/SupportTicketsPage.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
 
 function App() {
@@ -64,6 +67,9 @@ function App() {
         <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
         <Route path="pesanan" element={<RequireAuth><OrdersPage /></RequireAuth>} />
         <Route path="pesanan/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
+        <Route path="bantuan/tiket" element={<RequireAuth><SupportTicketsPage /></RequireAuth>} />
+        <Route path="bantuan/tiket/baru" element={<RequireAuth><NewSupportTicketPage /></RequireAuth>} />
+        <Route path="bantuan/tiket/:id" element={<RequireAuth><SupportTicketDetailPage /></RequireAuth>} />
         <Route path="masuk" element={<LoginPage />} />
         <Route path="daftar" element={<RegisterPage />} />
         <Route path="lupa-password" element={<ForgotPasswordPage />} />

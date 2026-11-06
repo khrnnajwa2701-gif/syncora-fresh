@@ -51,6 +51,7 @@ export const createCategorySchema = z.strictObject({
   slug,
   description: z.string().trim().max(500).optional(),
   isActive: z.boolean().optional(),
+  requiresOrder: z.boolean().optional(),
   sortOrder: z.number().int().min(0).max(1000).optional(),
 });
 
