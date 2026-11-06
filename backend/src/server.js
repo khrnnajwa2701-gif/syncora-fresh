@@ -5,7 +5,7 @@ import { processFulfillmentQueue } from './services/fulfillment.service.js';
 import { expireStaleOrders } from './services/order.service.js';
 import { reconcilePendingPayments } from './services/payment.service.js';
 
-const server = app.listen(settings.port, (error) => {
+const server = app.listen(settings.port, settings.host, (error) => {
   if (error) {
     console.error('Server gagal menyala:', error.message);
     process.exit(1);

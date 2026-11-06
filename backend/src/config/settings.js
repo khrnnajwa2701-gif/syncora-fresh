@@ -13,6 +13,7 @@ export const settings = {
   nodeEnv,
   isProduction: nodeEnv === 'production',
   port: Number(process.env.PORT ?? 4000),
+  host: process.env.HOST || undefined,
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   databaseUrl: required('DATABASE_URL'),
   jwtSecret: required('JWT_SECRET'),
