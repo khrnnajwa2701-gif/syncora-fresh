@@ -41,6 +41,23 @@ const passwordLimiter = rateLimit({
   message: limiterMessage,
 });
 
+const forgotIpLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: limiterMessage,
+});
+
+const forgotEmailLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 3,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => `forgot:${String(req.body?.email ?? '').trim().toLowerCase()}`,
+  message: limiterMessage,
+});
+
 export const authRouter = Router();
 
 authRouter.post('/register', registerLimiter, authController.register);
@@ -49,5 +66,7 @@ authRouter.post('/logout', authenticate, authController.logout);
 authRouter.get('/me', authenticate, authController.me);
 authRouter.patch('/profile', authenticate, authController.updateProfile);
 authRouter.post('/change-password', passwordLimiter, authenticate, authController.changePassword);
+authRouter.post('/forgot-password', forgotIpLimiter, forgotEmailLimiter, authController.forgotPassword);
+authRouter.post('/reset-password', passwordLimiter, authController.resetPassword);
 
 

@@ -22,3 +22,12 @@ export const changePasswordSchema = z.strictObject({
   currentPassword: z.string().min(1).max(128),
   newPassword: z.string().min(8, 'Password baru minimal 8 karakter').max(128),
 });
+
+export const forgotPasswordSchema = z.strictObject({
+  email,
+});
+
+export const resetPasswordSchema = z.strictObject({
+  token: z.string().regex(/^[a-f0-9]{64}$/, 'Link reset tidak valid'),
+  newPassword: z.string().min(8, 'Password baru minimal 8 karakter').max(128),
+});

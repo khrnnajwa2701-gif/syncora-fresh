@@ -64,6 +64,8 @@ test('kombinasi mode pembayaran dan pengiriman yang berbahaya ditolak', () => {
     { NPAY_MODE: 'live', DIGIFLAZZ_MODE: 'mock' },
     { NPAY_MODE: 'mock', DIGIFLAZZ_MODE: 'live' },
     { NODE_ENV: 'production', NPAY_MODE: 'mock', DIGIFLAZZ_MODE: 'mock' },
+    { NODE_ENV: 'production', NPAY_MODE: 'live', DIGIFLAZZ_MODE: 'live', EMAIL_MODE: 'mock' },
+    { EMAIL_MODE: 'live', RESEND_API_KEY: '' },
   ];
   for (const overrides of dangerous) {
     assert.notEqual(loadSettingsWith(overrides).status, 0, JSON.stringify(overrides));
@@ -71,7 +73,7 @@ test('kombinasi mode pembayaran dan pengiriman yang berbahaya ditolak', () => {
   for (const overrides of [
     { NPAY_MODE: 'mock', DIGIFLAZZ_MODE: 'mock' },
     { NPAY_MODE: 'mock', DIGIFLAZZ_MODE: 'testing' },
-    { NODE_ENV: 'production', NPAY_MODE: 'live', DIGIFLAZZ_MODE: 'live' },
+    { NODE_ENV: 'production', NPAY_MODE: 'live', DIGIFLAZZ_MODE: 'live', EMAIL_MODE: 'live', RESEND_API_KEY: 'bukan-key-asli' },
   ]) {
     assert.equal(loadSettingsWith(overrides).status, 0, JSON.stringify(overrides));
   }

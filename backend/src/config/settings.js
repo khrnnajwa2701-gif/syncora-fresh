@@ -19,6 +19,12 @@ export const settings = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
   sessionCookieName: 'syncora_session',
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
+  appUrl: process.env.APP_URL ?? process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  email: {
+    mode: process.env.EMAIL_MODE ?? 'mock',
+    resendApiKey: process.env.RESEND_API_KEY,
+    from: process.env.EMAIL_FROM ?? 'SYNCORA <noreply@syncora.web.id>',
+  },
   digiflazz: {
     mode: process.env.DIGIFLAZZ_MODE ?? 'mock',
     baseUrl: process.env.DIGIFLAZZ_BASE_URL ?? 'https://api.digiflazz.com',
@@ -69,4 +75,14 @@ if (settings.digiflazz.mode === 'live' && settings.npay.mode !== 'live') {
 }
 if (settings.isProduction && settings.digiflazz.mode !== 'live') {
   throw new Error('Production wajib memakai DIGIFLAZZ_MODE=live');
+}
+
+if (!['mock', 'live'].includes(settings.email.mode)) {
+  throw new Error('EMAIL_MODE harus mock atau live');
+}
+if (settings.email.mode === 'live' && !settings.email.resendApiKey) {
+  throw new Error('RESEND_API_KEY wajib diisi untuk EMAIL_MODE=live');
+}
+if (settings.isProduction && settings.email.mode !== 'live') {
+  throw new Error('Production wajib memakai EMAIL_MODE=live');
 }

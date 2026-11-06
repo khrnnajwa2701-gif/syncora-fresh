@@ -52,6 +52,9 @@ export function LoginPage() {
       <p className="mt-5 text-sm text-muted">
         Belum punya akun? <Link to="/daftar" className="text-accent underline">Daftar</Link>
       </p>
+      <p className="mt-2 text-sm text-muted">
+        <Link to="/lupa-password" className="text-accent underline">Lupa password?</Link>
+      </p>
     </section>
   );
 }

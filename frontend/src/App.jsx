@@ -27,6 +27,8 @@ import { OrderDetailPage } from './pages/customer/OrderDetailPage.jsx';
 import { OrdersPage } from './pages/customer/OrdersPage.jsx';
 import { ProfilePage } from './pages/customer/ProfilePage.jsx';
 import { RegisterPage } from './pages/customer/RegisterPage.jsx';
+import { ForgotPasswordPage } from './pages/customer/ForgotPasswordPage.jsx';
+import { ResetPasswordPage } from './pages/customer/ResetPasswordPage.jsx';
 import { WalletPage } from './pages/customer/WalletPage.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
 
@@ -64,6 +66,8 @@ function App() {
         <Route path="pesanan/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
         <Route path="masuk" element={<LoginPage />} />
         <Route path="daftar" element={<RegisterPage />} />
+        <Route path="lupa-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
         <Route path="produk" element={<CatalogPage />} />
         <Route path="produk/:slug" element={<ProductDetailPage />} />
         <Route path="*" element={<NotFoundPage />} />
