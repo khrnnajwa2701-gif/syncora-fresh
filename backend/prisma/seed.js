@@ -15,7 +15,7 @@ const permissions = [
   'payment.settings', 'provider.settings', 'system.settings', 'permission.manage',
   'support.read', 'support.reply', 'support.assign', 'support.update_status',
   'support.internal_note', 'support.manage_categories',
-  'faq.manage',
+  'faq.manage', 'content.manage',
 ];
 
 const adminPermissions = [

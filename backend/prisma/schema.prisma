@@ -737,3 +737,13 @@ model WishlistItem {
   @@index([productId])
   @@map("wishlist_items")
 }
+
+model ContentPage {
+  slug        String   @id @db.VarChar(60)
+  title       String   @db.VarChar(120)
+  body        String   @default("")
+  isPublished Boolean  @default(false) @map("is_published")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@map("content_pages")
+}

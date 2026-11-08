@@ -17,6 +17,7 @@ import { ProductsPage } from './pages/admin/ProductsPage.jsx';
 import { UsersPage } from './pages/admin/UsersPage.jsx';
 import { AdminSupportCategoriesPage } from './pages/admin/AdminSupportCategoriesPage.jsx';
 import { AdminFaqPage } from './pages/admin/AdminFaqPage.jsx';
+import { AdminContentPagesPage } from './pages/admin/AdminContentPagesPage.jsx';
 import { AdminSupportTicketDetailPage } from './pages/admin/AdminSupportTicketDetailPage.jsx';
 import { AdminSupportTicketsPage } from './pages/admin/AdminSupportTicketsPage.jsx';
 import { BuyerDashboardPage } from './pages/customer/BuyerDashboardPage.jsx';
@@ -38,6 +39,7 @@ import { NewSupportTicketPage } from './pages/customer/NewSupportTicketPage.jsx'
 import { SupportTicketDetailPage } from './pages/customer/SupportTicketDetailPage.jsx';
 import { SupportTicketsPage } from './pages/customer/SupportTicketsPage.jsx';
 import { WishlistPage } from './pages/customer/WishlistPage.jsx';
+import { ContentPageView } from './pages/customer/ContentPageView.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
 
 function App() {
@@ -56,6 +58,7 @@ function App() {
         <Route path="tiket/:id" element={<RequirePermission permission="support.read"><AdminSupportTicketDetailPage /></RequirePermission>} />
         <Route path="kategori-bantuan" element={<RequirePermission permission="support.manage_categories"><AdminSupportCategoriesPage /></RequirePermission>} />
         <Route path="faq" element={<RequirePermission permission="faq.manage"><AdminFaqPage /></RequirePermission>} />
+        <Route path="halaman" element={<RequirePermission permission="content.manage"><AdminContentPagesPage /></RequirePermission>} />
         <Route path="produk" element={<RequirePermission permission="product.read"><ProductsPage /></RequirePermission>} />
         <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
         <Route path="deposit" element={<RequirePermission permission="deposit.read"><AdminDepositsPage /></RequirePermission>} />
@@ -80,6 +83,7 @@ function App() {
         <Route path="bantuan/tiket/baru" element={<RequireAuth><NewSupportTicketPage /></RequireAuth>} />
         <Route path="bantuan/tiket/:id" element={<RequireAuth><SupportTicketDetailPage /></RequireAuth>} />
         <Route path="wishlist" element={<RequireAuth><WishlistPage /></RequireAuth>} />
+        <Route path="halaman/:slug" element={<ContentPageView />} />
         <Route path="masuk" element={<LoginPage />} />
         <Route path="daftar" element={<RegisterPage />} />
         <Route path="lupa-password" element={<ForgotPasswordPage />} />

@@ -8,6 +8,7 @@ const menu = [
   { to: '/admin/tiket', label: 'Tiket bantuan', permission: 'support.read' },
   { to: '/admin/kategori-bantuan', label: 'Kategori bantuan', permission: 'support.manage_categories' },
   { to: '/admin/faq', label: 'FAQ', permission: 'faq.manage' },
+  { to: '/admin/halaman', label: 'Halaman konten', permission: 'content.manage' },
   { to: '/admin/produk', label: 'Produk', permission: 'product.read' },
   { to: '/admin/kategori', label: 'Kategori', permission: 'category.manage' },
   { to: '/admin/deposit', label: 'Deposit', permission: 'deposit.read' },

@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { FooterPages } from '../components/FooterPages.jsx';
 import { NotificationLink } from '../components/NotificationLink.jsx';
 import { useApiData } from '../hooks/useApiData.js';
 import { useAuth } from '../hooks/useAuth.js';
@@ -85,6 +86,7 @@ export function CustomerLayout() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
           <p>{storeName}, toko produk digital.{contact ? ` Bantuan: ${contact}` : null}</p>
+          <FooterPages />
           {whatsappLink && (
             <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline">
               WhatsApp {whatsappName}{operatingHours ? ` (${operatingHours})` : ''}
