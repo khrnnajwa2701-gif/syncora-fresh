@@ -20,6 +20,7 @@ import { adminSupportRouter, supportRouter } from './routes/support.routes.js';
 import { adminFaqRouter, faqRouter } from './routes/faq.routes.js';
 import { wishlistRouter } from './routes/wishlist.routes.js';
 import { adminContentPageRouter, contentPageRouter } from './routes/contentPage.routes.js';
+import { adminBannerRouter, bannerRouter } from './routes/banner.routes.js';
 import { adminCategoryRouter, publicCategoryRouter } from './routes/category.routes.js';
 import { adminProductRouter, publicProductRouter } from './routes/product.routes.js';
 
@@ -64,6 +65,8 @@ app.use('/api/faqs', faqRouter);
 app.use('/api/wishlist', wishlistRouter);
 app.use('/api/pages', contentPageRouter);
 app.use('/api/admin/pages', adminContentPageRouter);
+app.use('/api/banners', bannerRouter);
+app.use('/api/admin/banners', adminBannerRouter);
 app.use('/api/admin/faqs', adminFaqRouter);
 app.use('/api/admin', adminRouter);
 

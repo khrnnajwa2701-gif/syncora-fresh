@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { BannerStrip } from '../components/BannerStrip.jsx';
 import { FooterPages } from '../components/FooterPages.jsx';
 import { MaintenanceNotice } from '../components/MaintenanceNotice.jsx';
 import { NotificationLink } from '../components/NotificationLink.jsx';
@@ -85,7 +86,14 @@ export function CustomerLayout() {
         </div>
       </header>
       <main className="flex-1">
-        {maintenance ? <MaintenanceNotice message={publicData.settings['maintenance.message']} /> : <Outlet />}
+        {maintenance ? (
+          <MaintenanceNotice message={publicData.settings['maintenance.message']} />
+        ) : (
+          <>
+            {location.pathname === '/' && <BannerStrip />}
+            <Outlet />
+          </>
+        )}
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
