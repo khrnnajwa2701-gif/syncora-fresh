@@ -47,6 +47,9 @@ export function CustomerLayout() {
               <NavLink to="/saldo" className={navClass}>
                 Saldo
               </NavLink>
+              <NavLink to="/wishlist" className={navClass}>
+                Wishlist
+              </NavLink>
               <NavLink to="/pesanan" className={navClass}>
                 Pesanan saya
               </NavLink>

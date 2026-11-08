@@ -37,6 +37,7 @@ import { WalletPage } from './pages/customer/WalletPage.jsx';
 import { NewSupportTicketPage } from './pages/customer/NewSupportTicketPage.jsx';
 import { SupportTicketDetailPage } from './pages/customer/SupportTicketDetailPage.jsx';
 import { SupportTicketsPage } from './pages/customer/SupportTicketsPage.jsx';
+import { WishlistPage } from './pages/customer/WishlistPage.jsx';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
 
 function App() {
@@ -78,6 +79,7 @@ function App() {
         <Route path="bantuan/tiket" element={<RequireAuth><SupportTicketsPage /></RequireAuth>} />
         <Route path="bantuan/tiket/baru" element={<RequireAuth><NewSupportTicketPage /></RequireAuth>} />
         <Route path="bantuan/tiket/:id" element={<RequireAuth><SupportTicketDetailPage /></RequireAuth>} />
+        <Route path="wishlist" element={<RequireAuth><WishlistPage /></RequireAuth>} />
         <Route path="masuk" element={<LoginPage />} />
         <Route path="daftar" element={<RegisterPage />} />
         <Route path="lupa-password" element={<ForgotPasswordPage />} />

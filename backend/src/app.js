@@ -17,6 +17,7 @@ import { walletRouter } from './routes/wallet.routes.js';
 import { webhookRouter } from './routes/webhook.routes.js';
 import { adminSupportRouter, supportRouter } from './routes/support.routes.js';
 import { adminFaqRouter, faqRouter } from './routes/faq.routes.js';
+import { wishlistRouter } from './routes/wishlist.routes.js';
 import { adminCategoryRouter, publicCategoryRouter } from './routes/category.routes.js';
 import { adminProductRouter, publicProductRouter } from './routes/product.routes.js';
 
@@ -57,6 +58,7 @@ app.use('/api/admin/provider', providerRouter);
 app.use('/api/support', supportRouter);
 app.use('/api/admin/support', adminSupportRouter);
 app.use('/api/faqs', faqRouter);
+app.use('/api/wishlist', wishlistRouter);
 app.use('/api/admin/faqs', adminFaqRouter);
 app.use('/api/admin', adminRouter);
 

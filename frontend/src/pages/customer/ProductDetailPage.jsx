@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ProductReviews } from '../../components/ProductReviews.jsx';
 import { VoucherField } from '../../components/VoucherField.jsx';
+import { WishlistButton } from '../../components/WishlistButton.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
@@ -190,6 +191,9 @@ export function ProductDetailPage() {
           {product.category.name}
         </Link>
         <h1 className="mt-2 font-display text-4xl font-bold">{product.name}</h1>
+        <div className="mt-3">
+          <WishlistButton productId={product.id} />
+        </div>
         {product.description && <p className="mt-3 max-w-prose text-muted">{product.description}</p>}
         <PurchaseForm product={product} />
         <ProductReviews slug={product.slug} />
