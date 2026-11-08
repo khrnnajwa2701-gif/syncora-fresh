@@ -16,6 +16,7 @@ import { DashboardPage } from './pages/admin/DashboardPage.jsx';
 import { ProductsPage } from './pages/admin/ProductsPage.jsx';
 import { UsersPage } from './pages/admin/UsersPage.jsx';
 import { AdminSupportCategoriesPage } from './pages/admin/AdminSupportCategoriesPage.jsx';
+import { AdminFaqPage } from './pages/admin/AdminFaqPage.jsx';
 import { AdminSupportTicketDetailPage } from './pages/admin/AdminSupportTicketDetailPage.jsx';
 import { AdminSupportTicketsPage } from './pages/admin/AdminSupportTicketsPage.jsx';
 import { BuyerDashboardPage } from './pages/customer/BuyerDashboardPage.jsx';
@@ -53,6 +54,7 @@ function App() {
         <Route path="tiket" element={<RequirePermission permission="support.read"><AdminSupportTicketsPage /></RequirePermission>} />
         <Route path="tiket/:id" element={<RequirePermission permission="support.read"><AdminSupportTicketDetailPage /></RequirePermission>} />
         <Route path="kategori-bantuan" element={<RequirePermission permission="support.manage_categories"><AdminSupportCategoriesPage /></RequirePermission>} />
+        <Route path="faq" element={<RequirePermission permission="faq.manage"><AdminFaqPage /></RequirePermission>} />
         <Route path="produk" element={<RequirePermission permission="product.read"><ProductsPage /></RequirePermission>} />
         <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
         <Route path="deposit" element={<RequirePermission permission="deposit.read"><AdminDepositsPage /></RequirePermission>} />
