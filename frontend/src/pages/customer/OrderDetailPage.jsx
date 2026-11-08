@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PaymentPanel } from '../../components/PaymentPanel.jsx';
 import { ReviewForm } from '../../components/ReviewForm.jsx';
+import { WhatsAppButton } from '../../components/WhatsAppButton.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
@@ -97,6 +98,15 @@ export function OrderDetailPage() {
           {cancelling ? 'Membatalkan...' : 'Batalkan pesanan'}
         </button>
       )}
+      <div className="mt-8 rounded border border-line p-4 text-sm">
+        <p className="font-medium">Ada kendala dengan pesanan ini?</p>
+        <div className="mt-3 flex flex-wrap items-start gap-3">
+          <Link to={`/bantuan/tiket/baru?pesanan=${encodeURIComponent(order.orderNumber)}`} className="rounded bg-accent px-5 py-3 font-bold text-on-accent">
+            Buat tiket bantuan
+          </Link>
+          <WhatsAppButton orderNumber={order.orderNumber} />
+        </div>
+      </div>
     </section>
   );
 }

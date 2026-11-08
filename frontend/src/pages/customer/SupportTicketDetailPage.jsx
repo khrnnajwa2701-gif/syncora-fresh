@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { AttachmentList, AttachmentPicker } from '../../components/SupportAttachments.jsx';
+import { WhatsAppButton } from '../../components/WhatsAppButton.jsx';
 import { useApiData } from '../../hooks/useApiData.js';
 import { api } from '../../services/api.js';
 import { getErrorMessage } from '../../utils/apiError.js';
@@ -90,6 +91,9 @@ export function SupportTicketDetailPage() {
             </div>
           </dl>
           <p className="mt-4 text-sm text-muted">{supportStatusHelp[ticket.status]}</p>
+          <div className="mt-3">
+            <WhatsAppButton ticketNumber={ticket.ticketNumber} orderNumber={ticket.order?.orderNumber} category={ticket.category.name} />
+          </div>
 
           {ticket.status === 'RESOLVED' && (
             <button

@@ -3,6 +3,7 @@ import { NotificationLink } from '../components/NotificationLink.jsx';
 import { useApiData } from '../hooks/useApiData.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
+import { buildWhatsAppLink } from '../utils/whatsapp.js';
 
 const navClass = ({ isActive }) =>
   `px-1 py-2 text-sm font-medium ${isActive ? 'text-accent' : 'text-muted hover:text-text'}`;
@@ -13,6 +14,9 @@ export function CustomerLayout() {
   const { data: publicData } = useApiData('/public/settings');
   const storeName = publicData?.settings.storeName ?? 'SYNCORA';
   const contact = publicData?.settings.supportContact;
+  const whatsappLink = buildWhatsAppLink(publicData?.settings);
+  const whatsappName = publicData?.settings['support.whatsapp.display_name'] || 'Admin SYNCORA';
+  const operatingHours = publicData?.settings['support.operating_hours'];
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -76,7 +80,14 @@ export function CustomerLayout() {
         <Outlet />
       </main>
       <footer className="border-t border-line">
-        <p className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted">{storeName}, toko produk digital.{contact ? ` Bantuan: ${contact}` : null}</p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
+          <p>{storeName}, toko produk digital.{contact ? ` Bantuan: ${contact}` : null}</p>
+          {whatsappLink && (
+            <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="font-medium text-accent underline">
+              WhatsApp {whatsappName}{operatingHours ? ` (${operatingHours})` : ''}
+            </a>
+          )}
+        </div>
       </footer>
     </div>
   );

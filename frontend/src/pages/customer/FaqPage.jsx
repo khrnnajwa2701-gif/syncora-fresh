@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { WhatsAppButton } from '../../components/WhatsAppButton.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 
 const questions = [
@@ -42,6 +43,7 @@ export function FaqPage() {
             Tiket saya
           </Link>
         )}
+        <WhatsAppButton />
       </div>
       <h2 className="mt-10 font-display text-2xl font-bold">Pertanyaan umum</h2>
       <div className="mt-4 divide-y divide-line border-y border-line">

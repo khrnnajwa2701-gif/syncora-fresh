@@ -6,9 +6,25 @@ import { authenticate, requirePermission } from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
 import { audit } from '../utils/audit.js';
 
+// Nomor WhatsApp disimpan dalam format internasional (62...), tanpa spasi atau tanda baca.
+const whatsappNumber = z.string().trim()
+  .transform((value) => {
+    let digits = value.replace(/[\s\-().]/g, '');
+    if (digits.startsWith('+')) digits = digits.slice(1);
+    if (digits.startsWith('0')) digits = `62${digits.slice(1)}`;
+    return digits;
+  })
+  .refine((value) => value === '' || /^62\d{8,13}$/.test(value), 'Nomor WhatsApp harus nomor Indonesia, contoh 081234567890');
+
 const SETTINGS = {
   storeName: z.string().trim().min(2).max(60),
   supportContact: z.string().trim().max(120),
+  'support.ticket.enabled': z.boolean(),
+  'support.whatsapp.enabled': z.boolean(),
+  'support.whatsapp.number': whatsappNumber,
+  'support.whatsapp.display_name': z.string().trim().min(2).max(60),
+  'support.whatsapp.welcome_message': z.string().trim().min(5).max(300),
+  'support.operating_hours': z.string().trim().max(120),
 };
 const settingsSchema = z.strictObject(
   Object.fromEntries(Object.entries(SETTINGS).map(([key, schema]) => [key, schema.optional()])),
@@ -70,6 +86,10 @@ adminSettingsRouter.get('/', async (req, res) => {
 
 adminSettingsRouter.put('/', async (req, res) => {
   const data = settingsSchema.parse(req.body);
+  const merged = { ...(await readSettings()), ...data };
+  if (merged['support.whatsapp.enabled'] === true && !merged['support.whatsapp.number']) {
+    throw new AppError(400, 'Isi nomor WhatsApp sebelum mengaktifkan tombol WhatsApp');
+  }
   await prisma.$transaction(
     Object.entries(data).map(([key, value]) =>
       prisma.systemSetting.upsert({
