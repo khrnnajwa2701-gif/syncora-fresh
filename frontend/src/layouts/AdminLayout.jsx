@@ -1,4 +1,5 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import { MaintenanceBadge } from '../components/MaintenanceBadge.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
@@ -44,6 +45,7 @@ export function AdminLayout() {
       </aside>
       <div className="flex min-w-0 flex-col">
         <header className="flex flex-wrap items-center justify-end gap-3 border-b border-line px-4 py-3">
+          <MaintenanceBadge />
           <Link to="/" className="text-sm text-muted hover:text-text">
             Lihat toko
           </Link>

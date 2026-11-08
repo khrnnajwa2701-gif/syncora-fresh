@@ -5,6 +5,7 @@ import { prisma } from '../config/database.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
 import { audit } from '../utils/audit.js';
+import { clearMaintenanceCache } from '../middleware/maintenance.js';
 
 // Nomor WhatsApp disimpan dalam format internasional (62...), tanpa spasi atau tanda baca.
 const whatsappNumber = z.string().trim()
@@ -25,6 +26,8 @@ const SETTINGS = {
   'support.whatsapp.display_name': z.string().trim().min(2).max(60),
   'support.whatsapp.welcome_message': z.string().trim().min(5).max(300),
   'support.operating_hours': z.string().trim().max(120),
+  'maintenance.enabled': z.boolean(),
+  'maintenance.message': z.string().trim().max(300),
 };
 const settingsSchema = z.strictObject(
   Object.fromEntries(Object.entries(SETTINGS).map(([key, schema]) => [key, schema.optional()])),
@@ -99,6 +102,7 @@ adminSettingsRouter.put('/', async (req, res) => {
       }),
     ),
   );
+  clearMaintenanceCache();
   await audit(req, 'system.settings.update', 'system_setting', null, { keys: Object.keys(data) });
   res.json({ settings: await readSettings() });
 });

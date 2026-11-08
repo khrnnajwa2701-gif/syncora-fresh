@@ -26,6 +26,8 @@ export function AdminSettingsPage() {
         'support.whatsapp.display_name': form.get('whatsappName'),
         'support.whatsapp.welcome_message': form.get('whatsappMessage'),
         'support.operating_hours': form.get('operatingHours'),
+        'maintenance.enabled': form.get('maintenanceEnabled') === 'on',
+        'maintenance.message': form.get('maintenanceMessage'),
       });
       setMessage('Pengaturan disimpan.');
       reload();
@@ -85,6 +87,20 @@ export function AdminSettingsPage() {
               </a>
             )}
             <p className="text-xs text-muted">Tombol ini memakai link resmi wa.me. Percakapan WhatsApp tidak tersambung otomatis ke tiket.</p>
+          </fieldset>
+          <fieldset className="mt-4 flex flex-col gap-3 rounded border border-line p-4">
+            <legend className="px-1 font-display text-lg font-bold">Maintenance mode</legend>
+            <p className="text-xs text-muted">
+              Saat aktif, toko tertutup untuk pengunjung dan pembeli. Owner dan admin tetap bisa masuk dan memakai panel. Pembayaran yang sedang berjalan tetap diproses.
+            </p>
+            <label className="flex items-center gap-2 text-sm font-medium">
+              <input type="checkbox" name="maintenanceEnabled" defaultChecked={data.settings['maintenance.enabled'] === true} />
+              Tutup toko sementara (maintenance)
+            </label>
+            <label className="text-sm font-medium">
+              Pesan untuk pengunjung (tidak wajib)
+              <textarea name="maintenanceMessage" maxLength={300} rows={2} placeholder="Contoh: Sedang upgrade sistem, kembali jam 22.00 WIB." defaultValue={data.settings['maintenance.message'] ?? ''} className={inputClass} />
+            </label>
           </fieldset>
           {message && <p role="status" className="text-sm font-medium">{message}</p>}
           <div><button type="submit" disabled={saving} className="rounded bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-60">Simpan pengaturan</button></div>

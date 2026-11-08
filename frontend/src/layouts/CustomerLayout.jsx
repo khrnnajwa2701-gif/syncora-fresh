@@ -1,5 +1,6 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { FooterPages } from '../components/FooterPages.jsx';
+import { MaintenanceNotice } from '../components/MaintenanceNotice.jsx';
 import { NotificationLink } from '../components/NotificationLink.jsx';
 import { useApiData } from '../hooks/useApiData.js';
 import { useAuth } from '../hooks/useAuth.js';
@@ -18,6 +19,9 @@ export function CustomerLayout() {
   const whatsappLink = buildWhatsAppLink(publicData?.settings);
   const whatsappName = publicData?.settings['support.whatsapp.display_name'] || 'Admin SYNCORA';
   const operatingHours = publicData?.settings['support.operating_hours'];
+  const location = useLocation();
+  const isStaff = Boolean(user && ['OWNER', 'ADMIN'].includes(user.role));
+  const maintenance = publicData?.settings['maintenance.enabled'] === true && !isStaff && location.pathname !== '/masuk';
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -81,7 +85,7 @@ export function CustomerLayout() {
         </div>
       </header>
       <main className="flex-1">
-        <Outlet />
+        {maintenance ? <MaintenanceNotice message={publicData.settings['maintenance.message']} /> : <Outlet />}
       </main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
