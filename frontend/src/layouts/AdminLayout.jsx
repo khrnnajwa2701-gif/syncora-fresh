@@ -1,47 +1,113 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { MaintenanceBadge } from '../components/MaintenanceBadge.jsx';
+import { NotificationLink } from '../components/NotificationLink.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
-const menu = [
-  { to: '/admin', label: 'Dashboard', end: true },
-  { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read' },
-  { to: '/admin/tiket', label: 'Tiket bantuan', permission: 'support.read' },
-  { to: '/admin/kategori-bantuan', label: 'Kategori bantuan', permission: 'support.manage_categories' },
-  { to: '/admin/faq', label: 'FAQ', permission: 'faq.manage' },
-  { to: '/admin/halaman', label: 'Halaman konten', permission: 'content.manage' },
-  { to: '/admin/banner', label: 'Banner', permission: 'banner.manage' },
-  { to: '/admin/produk', label: 'Produk', permission: 'product.read' },
-  { to: '/admin/kategori', label: 'Kategori', permission: 'category.manage' },
-  { to: '/admin/deposit', label: 'Deposit', permission: 'deposit.read' },
-  { to: '/admin/voucher', label: 'Voucher', permission: 'voucher.manage' },
-  { to: '/admin/review', label: 'Review', permission: 'review.manage' },
-  { to: '/admin/laporan', label: 'Laporan', permission: 'report.read' },
-  { to: '/admin/pengguna', label: 'Pengguna', permission: 'user.read' },
-  { to: '/admin/pengaturan', label: 'Pengaturan', permission: 'system.settings' },
-  { to: '/admin/log', label: 'Log aktivitas', permission: 'activity_log.read' },
+const groups = [
+  { label: null, items: [{ to: '/admin', label: 'Dashboard', end: true }] },
+  {
+    label: 'Penjualan',
+    items: [
+      { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read' },
+      { to: '/admin/deposit', label: 'Deposit', permission: 'deposit.read' },
+      { to: '/admin/voucher', label: 'Voucher', permission: 'voucher.manage' },
+      { to: '/admin/laporan', label: 'Laporan', permission: 'report.read' },
+    ],
+  },
+  {
+    label: 'Katalog',
+    items: [
+      { to: '/admin/produk', label: 'Produk', permission: 'product.read' },
+      { to: '/admin/kategori', label: 'Kategori', permission: 'category.manage' },
+    ],
+  },
+  {
+    label: 'Dukungan',
+    items: [
+      { to: '/admin/tiket', label: 'Tiket bantuan', permission: 'support.read' },
+      { to: '/admin/kategori-bantuan', label: 'Kategori bantuan', permission: 'support.manage_categories' },
+      { to: '/admin/faq', label: 'FAQ', permission: 'faq.manage' },
+      { to: '/admin/review', label: 'Review', permission: 'review.manage' },
+    ],
+  },
+  {
+    label: 'Konten',
+    items: [
+      { to: '/admin/halaman', label: 'Halaman konten', permission: 'content.manage' },
+      { to: '/admin/banner', label: 'Banner', permission: 'banner.manage' },
+    ],
+  },
+  {
+    label: 'Sistem',
+    items: [
+      { to: '/admin/pengguna', label: 'Pengguna', permission: 'user.read' },
+      { to: '/admin/pengaturan', label: 'Pengaturan', permission: 'system.settings' },
+      { to: '/admin/log', label: 'Log aktivitas', permission: 'activity_log.read' },
+    ],
+  },
 ];
 
 const menuClass = ({ isActive }) =>
-  `rounded px-3 py-2 text-sm font-medium ${isActive ? 'bg-surface-2 text-accent' : 'text-muted hover:text-text'}`;
+  `block rounded px-3 py-2 text-sm font-medium ${isActive ? 'bg-surface-2 text-accent' : 'text-muted hover:text-text'}`;
 
 export function AdminLayout() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+  const visibleGroups = groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.permission || user.permissions.includes(item.permission)),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
       <aside className="border-b border-line bg-surface p-4 md:border-b-0 md:border-r">
-        <Link to="/admin" className="font-display text-2xl font-bold tracking-wide text-accent">
-          SYNCORA
-        </Link>
-        <p className="mt-1 text-sm text-muted">Panel {user.role === 'OWNER' ? 'Owner' : 'Admin'}</p>
-        <nav aria-label="Menu panel" className="mt-5 flex flex-wrap gap-1 md:flex-col">
-          {menu.filter((item) => !item.permission || user.permissions.includes(item.permission)).map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={menuClass}>
-              {item.label}
-            </NavLink>
+        <div className="flex items-center justify-between">
+          <div>
+            <Link to="/admin" className="font-display text-2xl font-bold tracking-wide text-accent">
+              SYNCORA
+            </Link>
+            <p className="mt-1 text-sm text-muted">Panel {user.role === 'OWNER' ? 'Owner' : 'Admin'}</p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="menu-panel"
+            onClick={() => setMenuOpen((current) => !current)}
+            className="rounded border border-line px-3 py-1.5 text-sm hover:border-accent md:hidden"
+          >
+            {menuOpen ? 'Tutup' : 'Menu'}
+          </button>
+        </div>
+        <nav id="menu-panel" aria-label="Menu panel" className={`${menuOpen ? 'block' : 'hidden'} mt-5 md:block`}>
+          {visibleGroups.map((group) => (
+            <div key={group.label ?? 'utama'} className="mb-4">
+              {group.label && (
+                <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted">{group.label}</p>
+              )}
+              <div className="flex flex-col gap-1">
+                {group.items.map((item) => (
+                  <NavLink key={item.to} to={item.to} end={item.end} className={menuClass} onClick={closeMenu}>
+                    {item.label}
+                  </NavLink>
+                ))}
+              </div>
+            </div>
           ))}
+          <div className="mb-1 border-t border-line pt-4">
+            <p className="mb-1 px-3 text-xs font-semibold uppercase tracking-wide text-muted">Akun saya</p>
+            <div className="flex flex-col gap-1">
+              <NotificationLink to="/admin/notifikasi" className={menuClass} />
+              <NavLink to="/admin/profil" className={menuClass} onClick={closeMenu}>
+                Profil
+              </NavLink>
+            </div>
+          </div>
         </nav>
       </aside>
       <div className="flex min-w-0 flex-col">
