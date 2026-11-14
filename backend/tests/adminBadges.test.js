@@ -21,6 +21,7 @@ assert.ok(new URL(settings.databaseUrl).pathname.endsWith('_test'), 'Tes hanya b
 
 async function cleanup() {
   const byUser = { user: { email: { endsWith: DOMAIN } } };
+  await prisma.paymentWebhook.deleteMany({ where: { eventKey: { startsWith: PREFIX } } });
   await prisma.supportTicket.deleteMany({ where: byUser });
   await prisma.orderItem.deleteMany({ where: { order: byUser } });
   await prisma.order.deleteMany({ where: byUser });
@@ -78,6 +79,19 @@ function createOrder(fulfillmentStatus) {
   });
 }
 
+function createWebhook(status, receivedAt) {
+  return prisma.paymentWebhook.create({
+    data: {
+      gateway: 'NPAY',
+      eventKey: `${PREFIX}${randomUUID()}`,
+      signatureValid: true,
+      payload: {},
+      status,
+      receivedAt,
+    },
+  });
+}
+
 function createTicket(status) {
   return prisma.supportTicket.create({
     data: {
@@ -119,6 +133,7 @@ test('lencana hanya untuk staf yang sudah login', async () => {
   assert.equal(result.status, 200);
   assert.equal(typeof result.body.badges.orders, 'number');
   assert.equal(typeof result.body.badges.tickets, 'number');
+  assert.equal(typeof result.body.badges.webhooks, 'number');
 });
 
 test('hanya pesanan manual dan tiket OPEN yang dihitung', async () => {
@@ -138,6 +153,20 @@ test('hanya pesanan manual dan tiket OPEN yang dihitung', async () => {
   assert.equal(after.tickets, before.tickets + 1);
 });
 
+test('hanya webhook gagal dalam 24 jam terakhir yang dihitung', async () => {
+  const before = (await badges(owner)).body.badges;
+
+  await createWebhook('PROCESSED', new Date());
+  await createWebhook('FAILED', new Date(Date.now() - 2 * 24 * 60 * 60 * 1000));
+  const unchanged = (await badges(owner)).body.badges;
+  assert.equal(unchanged.webhooks, before.webhooks);
+
+  await createWebhook('FAILED', new Date());
+  await createWebhook('REJECTED', new Date());
+  const after = (await badges(owner)).body.badges;
+  assert.equal(after.webhooks, before.webhooks + 2);
+});
+
 test('angka dibatasi sesuai izin admin', async () => {
   const orderOnly = await createUser('bdg_order', 'ADMIN', ['order.read']);
   const ticketOnly = await createUser('bdg_ticket', 'ADMIN', ['support.read']);
@@ -150,6 +179,11 @@ test('angka dibatasi sesuai izin admin', async () => {
   const tickets = await badges(ticketOnly);
   assert.equal(tickets.status, 200);
   assert.deepEqual(Object.keys(tickets.body.badges), ['tickets']);
+
+  const transactionOnly = await createUser('bdg_tx', 'ADMIN', ['transaction.read']);
+  const transactions = await badges(transactionOnly);
+  assert.equal(transactions.status, 200);
+  assert.deepEqual(Object.keys(transactions.body.badges), ['webhooks']);
 
   const none = await badges(neither);
   assert.equal(none.status, 200);

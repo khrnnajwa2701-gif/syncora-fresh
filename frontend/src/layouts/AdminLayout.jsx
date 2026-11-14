@@ -12,7 +12,7 @@ const groups = [
     label: 'Penjualan',
     items: [
       { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read', badge: 'orders', badgeHint: 'perlu diproses manual' },
-      { to: '/admin/pembayaran', label: 'Pembayaran', permission: 'transaction.read' },
+      { to: '/admin/pembayaran', label: 'Pembayaran', permission: 'transaction.read', badge: 'webhooks', badgeHint: 'webhook gagal 24 jam terakhir' },
       { to: '/admin/refund', label: 'Refund', permission: 'refund.process' },
       { to: '/admin/deposit', label: 'Deposit', permission: 'deposit.read' },
       { to: '/admin/voucher', label: 'Voucher', permission: 'voucher.manage' },

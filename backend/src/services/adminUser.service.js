@@ -44,15 +44,24 @@ export async function getDashboardStats() {
 
 // Jumlah pekerjaan yang menunggu admin. Hanya dihitung untuk izin yang dimiliki pemanggil.
 export async function getAdminBadges(permissionKeys) {
-  const [orders, tickets] = await Promise.all([
+  const [orders, tickets, webhooks] = await Promise.all([
     permissionKeys.includes('order.read')
       ? prisma.order.count({ where: { items: { some: { fulfillmentStatus: 'MANUAL_REQUIRED' } } } })
       : null,
     permissionKeys.includes('support.read') ? prisma.supportTicket.count({ where: { status: 'OPEN' } }) : null,
+    permissionKeys.includes('transaction.read')
+      ? prisma.paymentWebhook.count({
+          where: {
+            status: { in: ['FAILED', 'REJECTED'] },
+            receivedAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+          },
+        })
+      : null,
   ]);
   return {
     ...(orders === null ? {} : { orders }),
     ...(tickets === null ? {} : { tickets }),
+    ...(webhooks === null ? {} : { webhooks }),
   };
 }
 
