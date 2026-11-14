@@ -270,3 +270,41 @@ export async function reconcileWallets() {
 }
 
 
+
+export async function listAdminRefunds({ page, limit, status }) {
+  const where = status ? { status } : {};
+  const [refunds, total, completed, byStatus] = await Promise.all([
+    prisma.refund.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      select: {
+        id: true,
+        amount: true,
+        reason: true,
+        status: true,
+        completedAt: true,
+        createdAt: true,
+        order: { select: { orderNumber: true } },
+        user: { select: { username: true } },
+      },
+    }),
+    prisma.refund.count({ where }),
+    prisma.refund.aggregate({ where: { status: 'COMPLETED' }, _sum: { amount: true }, _count: { _all: true } }),
+    prisma.refund.groupBy({ by: ['status'], _count: { _all: true } }),
+  ]);
+  return {
+    refunds: refunds.map(({ order, user, ...refund }) => ({
+      ...refund,
+      orderNumber: order.orderNumber,
+      username: user.username,
+    })),
+    summary: {
+      completedCount: completed._count._all,
+      completedAmount: completed._sum.amount ?? 0,
+      byStatus: Object.fromEntries(byStatus.map((row) => [row.status, row._count._all])),
+    },
+    pagination: { page, limit, total },
+  };
+}

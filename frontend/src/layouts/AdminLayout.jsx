@@ -13,6 +13,7 @@ const groups = [
     items: [
       { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read', badge: 'orders', badgeHint: 'perlu diproses manual' },
       { to: '/admin/pembayaran', label: 'Pembayaran', permission: 'transaction.read' },
+      { to: '/admin/refund', label: 'Refund', permission: 'refund.process' },
       { to: '/admin/deposit', label: 'Deposit', permission: 'deposit.read' },
       { to: '/admin/voucher', label: 'Voucher', permission: 'voucher.manage' },
       { to: '/admin/laporan', label: 'Laporan', permission: 'report.read' },

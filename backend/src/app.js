@@ -12,6 +12,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { adminSettingsRouter, publicRouter } from './routes/public.routes.js';
 import { adminReviewRouter, notificationRouter, reportRouter, reviewRouter } from './routes/engagement.routes.js';
 import { adminOrderRouter, orderRouter } from './routes/order.routes.js';
+import { adminRefundRouter } from './routes/refund.routes.js';
 import { providerRouter } from './routes/provider.routes.js';
 import './services/fulfillment.service.js';
 import { adminVoucherRouter, voucherRouter } from './routes/voucher.routes.js';
@@ -70,6 +71,7 @@ app.use('/api/banners', bannerRouter);
 app.use('/api/admin/banners', adminBannerRouter);
 app.use('/api/admin/faqs', adminFaqRouter);
 app.use('/api/admin/payments', adminPaymentRouter);
+app.use('/api/admin/refunds', adminRefundRouter);
 app.use('/api/admin', adminRouter);
 
 if (!settings.isProduction) {
