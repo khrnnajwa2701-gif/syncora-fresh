@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { MaintenanceBadge } from '../components/MaintenanceBadge.jsx';
 import { NotificationLink } from '../components/NotificationLink.jsx';
+import { useAdminBadges } from '../hooks/useAdminBadges.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
@@ -10,7 +11,7 @@ const groups = [
   {
     label: 'Penjualan',
     items: [
-      { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read' },
+      { to: '/admin/pesanan', label: 'Pesanan', permission: 'order.read', badge: 'orders', badgeHint: 'perlu diproses manual' },
       { to: '/admin/deposit', label: 'Deposit', permission: 'deposit.read' },
       { to: '/admin/voucher', label: 'Voucher', permission: 'voucher.manage' },
       { to: '/admin/laporan', label: 'Laporan', permission: 'report.read' },
@@ -26,7 +27,7 @@ const groups = [
   {
     label: 'Dukungan',
     items: [
-      { to: '/admin/tiket', label: 'Tiket bantuan', permission: 'support.read' },
+      { to: '/admin/tiket', label: 'Tiket bantuan', permission: 'support.read', badge: 'tickets', badgeHint: 'menunggu balasan' },
       { to: '/admin/kategori-bantuan', label: 'Kategori bantuan', permission: 'support.manage_categories' },
       { to: '/admin/faq', label: 'FAQ', permission: 'faq.manage' },
       { to: '/admin/review', label: 'Review', permission: 'review.manage' },
@@ -50,11 +51,12 @@ const groups = [
 ];
 
 const menuClass = ({ isActive }) =>
-  `block rounded px-3 py-2 text-sm font-medium ${isActive ? 'bg-surface-2 text-accent' : 'text-muted hover:text-text'}`;
+  `flex items-center justify-between rounded px-3 py-2 text-sm font-medium ${isActive ? 'bg-surface-2 text-accent' : 'text-muted hover:text-text'}`;
 
 export function AdminLayout() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const badges = useAdminBadges();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   const visibleGroups = groups
@@ -94,6 +96,16 @@ export function AdminLayout() {
                 {group.items.map((item) => (
                   <NavLink key={item.to} to={item.to} end={item.end} className={menuClass} onClick={closeMenu}>
                     {item.label}
+                    {item.badge && badges[item.badge] > 0 && (
+                      <>
+                        <span aria-hidden="true" className="ml-2 rounded-full bg-accent px-2 text-xs font-semibold text-on-accent">
+                          {badges[item.badge] > 99 ? '99+' : badges[item.badge]}
+                        </span>
+                        <span className="sr-only">
+                          , {badges[item.badge]} {item.badgeHint}
+                        </span>
+                      </>
+                    )}
                   </NavLink>
                 ))}
               </div>

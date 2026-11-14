@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from '../middleware/auth.js';
+import { getPermissionKeys } from '../services/auth.service.js';
+import { AppError } from '../utils/AppError.js';
 import * as service from '../services/adminUser.service.js';
 import * as wallet from '../services/wallet.service.js';
 import { paginationQuerySchema } from '../validators/wallet.validator.js';
@@ -18,6 +20,12 @@ adminRouter.use(authenticate);
 
 adminRouter.get('/dashboard', requirePermission('dashboard.read'), async (req, res) => {
   res.json({ stats: await service.getDashboardStats() });
+});
+
+adminRouter.get('/badges', async (req, res) => {
+  const keys = await getPermissionKeys(req.user);
+  if (keys.length === 0) throw new AppError(403, 'Anda tidak memiliki izin untuk tindakan ini');
+  res.json({ badges: await service.getAdminBadges(keys) });
 });
 
 adminRouter.get('/deposits', requirePermission('deposit.read'), async (req, res) => {

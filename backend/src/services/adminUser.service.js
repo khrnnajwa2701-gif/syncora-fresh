@@ -42,6 +42,20 @@ export async function getDashboardStats() {
   return { buyers, activeProducts, orders, pendingOrders };
 }
 
+// Jumlah pekerjaan yang menunggu admin. Hanya dihitung untuk izin yang dimiliki pemanggil.
+export async function getAdminBadges(permissionKeys) {
+  const [orders, tickets] = await Promise.all([
+    permissionKeys.includes('order.read')
+      ? prisma.order.count({ where: { items: { some: { fulfillmentStatus: 'MANUAL_REQUIRED' } } } })
+      : null,
+    permissionKeys.includes('support.read') ? prisma.supportTicket.count({ where: { status: 'OPEN' } }) : null,
+  ]);
+  return {
+    ...(orders === null ? {} : { orders }),
+    ...(tickets === null ? {} : { tickets }),
+  };
+}
+
 export async function listUsers({ page, limit, q, role, status }) {
   const where = {
     ...(role ? { role: { name: role } } : {}),
