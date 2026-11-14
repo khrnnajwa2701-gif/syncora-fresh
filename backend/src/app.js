@@ -7,6 +7,7 @@ import { openapi } from './docs/openapi.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { maintenanceGuard } from './middleware/maintenance.js';
 import { adminRouter } from './routes/admin.routes.js';
+import { adminPaymentRouter } from './routes/payment.routes.js';
 import { authRouter } from './routes/auth.routes.js';
 import { adminSettingsRouter, publicRouter } from './routes/public.routes.js';
 import { adminReviewRouter, notificationRouter, reportRouter, reviewRouter } from './routes/engagement.routes.js';
@@ -68,6 +69,7 @@ app.use('/api/admin/pages', adminContentPageRouter);
 app.use('/api/banners', bannerRouter);
 app.use('/api/admin/banners', adminBannerRouter);
 app.use('/api/admin/faqs', adminFaqRouter);
+app.use('/api/admin/payments', adminPaymentRouter);
 app.use('/api/admin', adminRouter);
 
 if (!settings.isProduction) {

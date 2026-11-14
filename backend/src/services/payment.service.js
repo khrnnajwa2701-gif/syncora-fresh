@@ -1,7 +1,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { prisma } from '../config/database.js';
 import { settings } from '../config/settings.js';
-import { npay } from '../integrations/npay.js';
+import { NpayError, npay } from '../integrations/npay.js';
 import { AppError } from '../utils/AppError.js';
 import { applyWalletEntry } from './ledger.service.js';
 import { createNotification } from './notification.service.js';
@@ -280,5 +280,100 @@ export async function handleNpayWebhook(rawBody, signature) {
   }
 }
 
+const adminPaymentSelect = {
+  id: true,
+  method: true,
+  gateway: true,
+  gatewayReference: true,
+  amount: true,
+  chargedAmount: true,
+  feeAmount: true,
+  status: true,
+  expiresAt: true,
+  paidAt: true,
+  createdAt: true,
+  order: { select: { orderNumber: true } },
+  deposit: { select: { depositNumber: true } },
+};
 
+function toAdminPayment({ order, deposit, ...payment }) {
+  return {
+    ...payment,
+    kind: order ? 'ORDER' : deposit ? 'DEPOSIT' : null,
+    reference: order?.orderNumber ?? deposit?.depositNumber ?? null,
+  };
+}
 
+export async function listAdminPayments({ page, limit, status }) {
+  const where = { method: 'QRIS', ...(status ? { status } : {}) };
+  const [payments, total] = await Promise.all([
+    prisma.payment.findMany({
+      where,
+      select: adminPaymentSelect,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.payment.count({ where }),
+  ]);
+  return { payments: payments.map(toAdminPayment), pagination: { page, limit, total } };
+}
+
+// Hanya kolom yang dikenal dari payload gateway yang ditampilkan ke admin.
+function pickWebhookPayload(payload) {
+  if (!payload || typeof payload !== 'object') return {};
+  const { event, id, amount, paid_at: paidAt } = payload;
+  return { event, id, amount, paidAt };
+}
+
+export async function listAdminWebhooks({ page, limit, status }) {
+  const where = { gateway: GATEWAY, ...(status ? { status } : {}) };
+  const [webhooks, total] = await Promise.all([
+    prisma.paymentWebhook.findMany({
+      where,
+      select: {
+        id: true,
+        eventKey: true,
+        signatureValid: true,
+        status: true,
+        errorMessage: true,
+        receivedAt: true,
+        processedAt: true,
+        payload: true,
+        payment: { select: { id: true, order: { select: { orderNumber: true } }, deposit: { select: { depositNumber: true } } } },
+      },
+      orderBy: { receivedAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.paymentWebhook.count({ where }),
+  ]);
+  return {
+    webhooks: webhooks.map(({ payload, payment, ...webhook }) => ({
+      ...webhook,
+      payload: pickWebhookPayload(payload),
+      paymentId: payment?.id ?? null,
+      reference: payment?.order?.orderNumber ?? payment?.deposit?.depositNumber ?? null,
+    })),
+    pagination: { page, limit, total },
+  };
+}
+
+// Menanyakan status ke NPay lalu menerapkan hasilnya, sama seperti pengecekan otomatis tiap menit.
+export async function recheckPayment(id) {
+  const payment = await prisma.payment.findUnique({ where: { id } });
+  if (!payment || payment.gateway !== GATEWAY) throw new AppError(404, 'Pembayaran tidak ditemukan');
+  if (!payment.gatewayReference) throw new AppError(409, 'Pembayaran ini belum punya referensi gateway');
+  if (!['UNPAID', 'EXPIRED'].includes(payment.status)) {
+    throw new AppError(409, 'Pembayaran ini sudah selesai diproses');
+  }
+  try {
+    await syncPayment(payment);
+  } catch (error) {
+    if (error instanceof NpayError) {
+      throw new AppError(503, 'NPay sedang tidak bisa dihubungi. Coba lagi beberapa saat lagi.');
+    }
+    throw error;
+  }
+  return toAdminPayment(await prisma.payment.findUniqueOrThrow({ where: { id }, select: adminPaymentSelect }));
+}

@@ -6,6 +6,7 @@ import { AdminLayout } from './layouts/AdminLayout.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
 import { ActivityLogPage } from './pages/admin/ActivityLogPage.jsx';
 import { AdminDepositsPage } from './pages/admin/AdminDepositsPage.jsx';
+import { AdminPaymentsPage } from './pages/admin/AdminPaymentsPage.jsx';
 import { AdminOrdersPage } from './pages/admin/AdminOrdersPage.jsx';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage.jsx';
 import { AdminReviewsPage } from './pages/admin/AdminReviewsPage.jsx';
@@ -63,6 +64,7 @@ function App() {
         <Route path="banner" element={<RequirePermission permission="banner.manage"><AdminBannersPage /></RequirePermission>} />
         <Route path="produk" element={<RequirePermission permission="product.read"><ProductsPage /></RequirePermission>} />
         <Route path="kategori" element={<RequirePermission permission="category.manage"><CategoriesPage /></RequirePermission>} />
+        <Route path="pembayaran" element={<RequirePermission permission="transaction.read"><AdminPaymentsPage /></RequirePermission>} />
         <Route path="deposit" element={<RequirePermission permission="deposit.read"><AdminDepositsPage /></RequirePermission>} />
         <Route path="pengaturan" element={<RequirePermission permission="system.settings"><AdminSettingsPage /></RequirePermission>} />
         <Route path="voucher" element={<RequirePermission permission="voucher.manage"><AdminVouchersPage /></RequirePermission>} />
