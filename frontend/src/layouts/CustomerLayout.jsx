@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { AccountMenu } from '../components/AccountMenu.jsx';
 import { BannerStrip } from '../components/BannerStrip.jsx';
 import { FooterPages } from '../components/FooterPages.jsx';
 import { MaintenanceNotice } from '../components/MaintenanceNotice.jsx';
@@ -6,6 +8,7 @@ import { NotificationLink } from '../components/NotificationLink.jsx';
 import { useApiData } from '../hooks/useApiData.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
+import { accountItems } from '../utils/accountItems.js';
 import { buildWhatsAppLink } from '../utils/whatsapp.js';
 
 const navClass = ({ isActive }) =>
@@ -21,6 +24,8 @@ export function CustomerLayout() {
   const whatsappName = publicData?.settings['support.whatsapp.display_name'] || 'Admin SYNCORA';
   const operatingHours = publicData?.settings['support.operating_hours'];
   const location = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
   const isStaff = Boolean(user && ['OWNER', 'ADMIN'].includes(user.role));
   const maintenance = publicData?.settings['maintenance.enabled'] === true && !isStaff && location.pathname !== '/masuk';
 
@@ -31,49 +36,63 @@ export function CustomerLayout() {
           <Link to="/" className="font-display text-2xl font-bold tracking-wide text-accent">
             SYNCORA
           </Link>
-          <nav aria-label="Navigasi utama" className="flex items-center gap-4">
-            <NavLink to="/" end className={navClass}>
+          <button
+            type="button"
+            aria-label="Buka menu"
+            aria-expanded={menuOpen}
+            aria-controls="menu-utama"
+            onClick={() => setMenuOpen((current) => !current)}
+            className="rounded border border-line px-3 py-1.5 text-sm text-text hover:border-accent md:hidden"
+          >
+            {menuOpen ? 'Tutup' : 'Menu'}
+          </button>
+          <nav
+            id="menu-utama"
+            aria-label="Navigasi utama"
+            className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col items-start gap-2 md:flex md:w-auto md:flex-row md:items-center md:gap-4`}
+          >
+            <NavLink to="/" end className={navClass} onClick={closeMenu}>
               Beranda
             </NavLink>
-            <NavLink to="/produk" className={navClass}>
+            <NavLink to="/produk" className={navClass} onClick={closeMenu}>
               Semua produk
             </NavLink>
-            <NavLink to="/cek-transaksi" className={navClass}>
+            <NavLink to="/cek-transaksi" className={navClass} onClick={closeMenu}>
               Cek transaksi
             </NavLink>
-            <NavLink to="/bantuan" className={navClass}>
+            <NavLink to="/bantuan" className={navClass} onClick={closeMenu}>
               Bantuan
             </NavLink>
             {user && <NotificationLink className={navClass} />}
-            {user?.role === 'BUYER' && (
-              <>
-              <NavLink to="/akun" className={navClass}>
-                Akun
-              </NavLink>
-              <NavLink to="/saldo" className={navClass}>
-                Saldo
-              </NavLink>
-              <NavLink to="/wishlist" className={navClass}>
-                Wishlist
-              </NavLink>
-              <NavLink to="/pesanan" className={navClass}>
-                Pesanan saya
-              </NavLink>
-              </>
-            )}
-            {user && ['OWNER', 'ADMIN'].includes(user.role) && (
-              <NavLink to="/admin" className={navClass}>
-                Panel
-              </NavLink>
-            )}
             {user ? (
-              <button type="button" onClick={logout} className="px-1 py-2 text-sm font-medium text-muted hover:text-text">
-                Keluar ({user.username})
-              </button>
+              <>
+                <div className="hidden md:block">
+                  <AccountMenu user={user} onLogout={logout} />
+                </div>
+                <div className="flex w-full flex-col items-start gap-2 border-t border-line pt-2 md:hidden">
+                  {accountItems(user.role).map((item) => (
+                    <NavLink key={item.to} to={item.to} className={navClass} onClick={closeMenu}>
+                      {item.label}
+                    </NavLink>
+                  ))}
+                  <button type="button" onClick={logout} className="px-1 py-2 text-sm font-medium text-muted hover:text-text">
+                    Keluar ({user.username})
+                  </button>
+                </div>
+              </>
             ) : (
-              <NavLink to="/masuk" className={navClass}>
-                Masuk
-              </NavLink>
+              <>
+                <NavLink to="/masuk" className={navClass} onClick={closeMenu}>
+                  Masuk
+                </NavLink>
+                <Link
+                  to="/daftar"
+                  onClick={closeMenu}
+                  className="rounded bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+                >
+                  Daftar
+                </Link>
+              </>
             )}
             <button
               type="button"
