@@ -23,6 +23,7 @@ const groups = [
     items: [
       { to: '/admin/produk', label: 'Produk', permission: 'product.read' },
       { to: '/admin/kategori', label: 'Kategori', permission: 'category.manage' },
+      { to: '/admin/digiflazz', label: 'Digiflazz', permission: 'provider.settings' },
     ],
   },
   {

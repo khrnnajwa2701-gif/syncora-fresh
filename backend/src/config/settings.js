@@ -32,6 +32,7 @@ export const settings = {
     username: process.env.DIGIFLAZZ_USERNAME,
     apiKey: process.env.DIGIFLAZZ_API_KEY,
     webhookSecret: required('DIGIFLAZZ_WEBHOOK_SECRET'),
+    lowBalance: Number(process.env.DIGIFLAZZ_LOW_BALANCE ?? 100000),
   },
   npay: {
     mode: process.env.NPAY_MODE ?? 'mock',

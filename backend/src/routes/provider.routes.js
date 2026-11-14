@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
+import { settings } from '../config/settings.js';
 import { digiflazz } from '../integrations/digiflazz.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
@@ -101,5 +102,61 @@ providerRouter.get('/prices', async (req, res) => {
         costBelowProvider: providerPrice !== null && variant.costPrice.lessThan(providerPrice),
       };
     }),
+  });
+});
+
+const logListSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  status: z.string().trim().min(1).max(30).optional(),
+});
+
+providerRouter.get('/balance', async (req, res) => {
+  const base = { mode: settings.digiflazz.mode, lowThreshold: settings.digiflazz.lowBalance, checkedAt: new Date() };
+  try {
+    const balance = await digiflazz.balance();
+    res.json({ ...base, ok: true, balance, low: balance < base.lowThreshold });
+  } catch (error) {
+    console.error('Gagal mengecek saldo Digiflazz:', error.message);
+    res.json({ ...base, ok: false, balance: null, low: false, error: 'Saldo Digiflazz tidak dapat diperiksa saat ini.' });
+  }
+});
+
+providerRouter.get('/logs', async (req, res) => {
+  const { page, limit, status } = logListSchema.parse(req.query);
+  const where = status ? { status } : {};
+  const [logs, total, statuses] = await Promise.all([
+    prisma.providerLog.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip: (page - 1) * limit,
+      take: limit,
+      select: {
+        id: true,
+        action: true,
+        status: true,
+        rc: true,
+        message: true,
+        price: true,
+        createdAt: true,
+        orderItem: {
+          select: {
+            productSnapshot: true,
+            order: { select: { orderNumber: true } },
+          },
+        },
+      },
+    }),
+    prisma.providerLog.count({ where }),
+    prisma.providerLog.groupBy({ by: ['status'], _count: { _all: true } }),
+  ]);
+  res.json({
+    logs: logs.map(({ orderItem, ...log }) => ({
+      ...log,
+      orderNumber: orderItem.order.orderNumber,
+      productName: orderItem.productSnapshot?.productName ?? null,
+    })),
+    statuses: statuses.map((row) => row.status).filter(Boolean).sort(),
+    pagination: { page, limit, total },
   });
 });

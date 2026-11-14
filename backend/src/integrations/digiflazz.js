@@ -56,9 +56,19 @@ const real = {
       available: Boolean(item.buyer_product_status && item.seller_product_status),
     }));
   },
+
+  async balance() {
+    const data = await post('/v1/cek-saldo', {
+      cmd: 'deposit',
+      username: settings.digiflazz.username,
+      sign: sign('depo'),
+    });
+    if (typeof data.deposit !== 'number') throw new Error(data.message ?? 'Saldo tidak tersedia');
+    return data.deposit;
+  },
 };
 
-const mockState = { calls: [], overrides: new Map(), failNetwork: false };
+const mockState = { calls: [], overrides: new Map(), failNetwork: false, balance: 500000 };
 
 const mockResults = {
   '087800001230': { status: 'Sukses', rc: '00', message: 'Transaksi Sukses', serialNumber: 'MOCK-SN-123' },
@@ -80,6 +90,11 @@ const mock = {
   async priceList() {
     return [{ sku: 'xld10', name: 'Pulsa uji xld10 (mock)', price: 10000, available: true }];
   },
+
+  async balance() {
+    if (mockState.failNetwork) throw new Error('Koneksi mock terputus');
+    return mockState.balance;
+  },
 };
 
 export const digiflazzMock = {
@@ -88,7 +103,11 @@ export const digiflazzMock = {
   setNetworkFailure: (value) => {
     mockState.failNetwork = value;
   },
+  setBalance: (value) => {
+    mockState.balance = value;
+  },
   reset: () => {
+    mockState.balance = 500000;
     mockState.calls.length = 0;
     mockState.overrides.clear();
     mockState.failNetwork = false;
