@@ -41,10 +41,18 @@ Migrasi memakai `syncora_owner`. Aplikasi berjalan memakai `syncora_app`.
     DIGIFLAZZ_USERNAME=...
     DIGIFLAZZ_API_KEY=...
     DIGIFLAZZ_WEBHOOK_SECRET=...
+    EMAIL_MODE=live
+    RESEND_API_KEY=...
+    EMAIL_FROM=...
+    APP_URL=https://domain-anda.com
 
 Buat `JWT_SECRET` baru, jangan memakai nilai dari laptop. File `.env` hanya boleh dibaca oleh pengguna yang menjalankan aplikasi.
 
 Mode `live` memproses uang sungguhan, jadi uji dulu dengan server staging sesuai bagian 8. Server menolak menyala kalau hanya salah satu dari NPay dan Digiflazz yang memakai `live`.
+
+Di production, server menolak menyala kalau email belum `live`. Isi `RESEND_API_KEY` dan `EMAIL_FROM` dari akun Resend, dan `APP_URL` dengan alamat situs.
+
+Di belakang Nginx, `TRUST_PROXY=1` wajib. Tanpa itu semua pengunjung terlihat berasal dari satu IP, sehingga batas permintaan per IP (600 per menit) mengenai semuanya sekaligus.
 
 ## 4. Pasang aplikasi
 
@@ -67,7 +75,7 @@ Jangan menjalankan `prisma/seed.js` dengan data contoh, dan jangan menjalankan `
 
 ## 5. Menjalankan backend
 
-Jalankan satu proses saja, karena batas percobaan login dan cache harga disimpan di memori proses. Contoh systemd:
+Jalankan satu proses saja, karena batas percobaan login, batas permintaan per IP, dan cache harga disimpan di memori proses. Contoh systemd:
 
     [Service]
     WorkingDirectory=/srv/syncora/backend
@@ -81,6 +89,7 @@ Jalankan satu proses saja, karena batas percobaan login dan cache harga disimpan
       listen 443 ssl;
       server_name domain-anda.com;
       root /var/www/syncora;
+      client_max_body_size 3m;
 
       location /api/ {
         proxy_pass http://127.0.0.1:4000;
@@ -91,10 +100,15 @@ Jalankan satu proses saja, karena batas percobaan login dan cache harga disimpan
 
       location / {
         try_files $uri /index.html;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
       }
     }
 
 Alihkan HTTP ke HTTPS. Backend tidak boleh bisa diakses langsung dari internet.
+
+`client_max_body_size 3m` diperlukan karena batas bawaan Nginx (1 MB) menolak unggahan 2 MB. Header keamanan di atas hanya untuk file frontend, sedangkan API sudah diberi header oleh `helmet`. Tambahkan `Strict-Transport-Security` setelah HTTPS terbukti stabil, dan uji `Content-Security-Policy` dengan frontend sebelum dipakai.
 
 ## 7. Webhook
 
@@ -121,6 +135,19 @@ Jadwalkan backup harian, dan simpan salinannya di luar server:
     BACKUP_DIR=/srv/syncora-backups PG_BIN=/usr/bin node --env-file=.env scripts/backup-db.js
 
 Untuk backup, `DATABASE_URL` harus memakai user yang boleh membaca semua tabel. Uji pemulihan secara berkala dengan `scripts/restore-check.js`.
+
+Contoh jadwal harian lewat `/etc/cron.d/syncora-backup`. Jamnya mengikuti zona waktu server (periksa dengan `timedatectl`). Isinya: dump database, arsip folder `backend/storage` (unggahan), dan penghapusan salinan yang lebih dari 14 hari:
+
+    0 20 * * * syncora cd /srv/syncora/backend && BACKUP_DIR=/srv/syncora-backups PG_BIN=/usr/bin /usr/bin/node --env-file=.env scripts/backup-db.js >> /var/log/syncora-backup.log 2>&1
+    10 20 * * * syncora tar czf /srv/syncora-backups/storage-$(date +\%F).tgz -C /srv/syncora/backend storage >> /var/log/syncora-backup.log 2>&1
+    30 20 * * * syncora find /srv/syncora-backups -type f \( -name '*.dump' -o -name 'storage-*.tgz' \) -mtime +14 -delete
+
+Siapkan dulu foldernya dan log yang bisa ditulis user `syncora`. Tanpa itu cron gagal tanpa pesan apa pun:
+
+    mkdir -p /srv/syncora-backups && chown syncora:syncora /srv/syncora-backups && chmod 700 /srv/syncora-backups
+    touch /var/log/syncora-backup.log && chown syncora:syncora /var/log/syncora-backup.log
+
+Penghapusan salinan lama tetap berjalan walau backup gagal, jadi periksa isi `/srv/syncora-backups` dan log secara berkala. Salinan di server yang sama ikut hilang kalau server rusak, jadi sinkronkan folder itu ke penyimpanan lain.
 
 ## 10. Pemantauan rutin
 
