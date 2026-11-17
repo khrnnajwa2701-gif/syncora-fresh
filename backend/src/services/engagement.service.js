@@ -1,5 +1,8 @@
+import generatedPrisma from '../../generated/prisma/index.js';
 import { prisma } from '../config/database.js';
 import { AppError } from '../utils/AppError.js';
+
+const { Decimal } = generatedPrisma.Prisma;
 
 function maskName(username) {
   return username.length <= 2 ? `${username[0]}*` : `${username.slice(0, 2)}${'*'.repeat(username.length - 2)}`;
@@ -92,15 +95,15 @@ export async function getSalesReport({ from, to }) {
     prisma.refund.aggregate({ where: { createdAt, status: 'COMPLETED' }, _sum: { amount: true } }),
   ]);
 
-  const revenue = sales._sum.totalAmount?.toNumber() ?? 0;
-  const cost = costs._sum.unitCost?.toNumber() ?? 0;
+  const revenue = sales._sum.totalAmount ?? new Decimal(0);
+  const cost = costs._sum.unitCost ?? new Decimal(0);
   return {
     from: start,
     to: end,
     successfulOrders: sales._count._all,
-    revenue,
-    cost,
-    grossProfit: revenue - cost,
+    revenue: revenue.toNumber(),
+    cost: cost.toNumber(),
+    grossProfit: revenue.minus(cost).toNumber(),
     discounts: sales._sum.discountAmount?.toNumber() ?? 0,
     deposits: deposits._sum.amount?.toNumber() ?? 0,
     refunds: refunds._sum.amount?.toNumber() ?? 0,
