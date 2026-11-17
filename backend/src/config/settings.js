@@ -20,6 +20,8 @@ export const settings = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
   sessionCookieName: 'syncora_session',
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
+  // Batas permintaan per IP per menit untuk seluruh /api. 0 = nonaktif (default di luar production).
+  globalRateLimitPerMinute: Number(process.env.GLOBAL_RATE_LIMIT_PER_MINUTE ?? (nodeEnv === 'production' ? 600 : 0)),
   appUrl: process.env.APP_URL ?? process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   email: {
     mode: process.env.EMAIL_MODE ?? 'mock',
@@ -43,6 +45,10 @@ export const settings = {
     sumber: 'syncora',
   },
 };
+
+if (!Number.isInteger(settings.globalRateLimitPerMinute) || settings.globalRateLimitPerMinute < 0) {
+  throw new Error('GLOBAL_RATE_LIMIT_PER_MINUTE harus bilangan bulat 0 atau lebih');
+}
 
 if (settings.jwtSecret.length < 32) {
   throw new Error('JWT_SECRET minimal 32 karakter');
