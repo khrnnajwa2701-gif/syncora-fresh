@@ -224,6 +224,7 @@ model Order {
   id             String        @id @default(uuid()) @db.Uuid
   orderNumber    String        @unique @map("order_number") @db.VarChar(40)
   idempotencyKey String        @map("idempotency_key") @db.VarChar(100)
+  requestHash    String?       @map("request_hash") @db.VarChar(64)
   userId         String        @map("user_id") @db.Uuid
   subtotal       Decimal       @db.Decimal(14, 2)
   discountAmount Decimal       @default(0) @map("discount_amount") @db.Decimal(14, 2)

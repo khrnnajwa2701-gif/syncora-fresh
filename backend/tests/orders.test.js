@@ -143,6 +143,22 @@ test('Idempotency-Key wajib ada', async () => {
   assert.equal(result.status, 400);
 });
 
+test('Idempotency-Key yang sama dengan isi berbeda ditolak', async () => {
+  const key = `idem-beda-${randomUUID()}`;
+  const first = await request('POST', '/api/orders', { body: validBody(), cookie: buyer.cookie, key });
+  assert.equal(first.status, 201);
+
+  const changed = { ...validBody(), paymentMethod: 'WALLET' };
+  const rejected = await request('POST', '/api/orders', { body: changed, cookie: buyer.cookie, key });
+  assert.equal(rejected.status, 422);
+
+  const replay = await request('POST', '/api/orders', { body: validBody(), cookie: buyer.cookie, key });
+  assert.equal(replay.status, 200);
+  assert.equal(replay.body.order.id, first.body.order.id);
+  assert.equal(Object.hasOwn(replay.body.order, 'requestHash'), false);
+  assert.equal(await prisma.order.count({ where: { userId: buyer.id, idempotencyKey: key } }), 1);
+});
+
 test('data tujuan dicek sesuai produk', async () => {
   const destinations = [
     { userId: '12345' },

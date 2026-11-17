@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import generatedPrisma from '../../generated/prisma/index.js';
 import { prisma } from '../config/database.js';
 import { AppError } from '../utils/AppError.js';
@@ -52,6 +52,25 @@ const adminOrderSelect = {
 function createOrderNumber() {
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date()).replaceAll('-', '');
   return `SYN-${date}-${randomBytes(5).toString('hex').toUpperCase()}`;
+}
+
+function hashRequest({ paymentMethod, voucherCode, items }) {
+  const canonical = {
+    paymentMethod,
+    voucherCode: voucherCode ?? null,
+    items: items.map(({ variantId, destination }) => ({
+      variantId,
+      destination: Object.fromEntries(Object.entries(destination).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))),
+    })),
+  };
+  return createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+}
+
+function replayOrder({ requestHash: storedHash, ...order }, requestHash) {
+  if (storedHash && storedHash !== requestHash) {
+    throw new AppError(422, 'Idempotency-Key ini sudah dipakai untuk pesanan dengan isi yang berbeda');
+  }
+  return { order, created: false };
 }
 
 function validateDestination(inputFields, destination, productName) {
@@ -113,8 +132,10 @@ async function buildItems(items) {
 
 export async function createOrder(user, { paymentMethod, voucherCode, items }, idempotencyKey) {
   const where = { userId_idempotencyKey: { userId: user.id, idempotencyKey } };
-  const existing = await prisma.order.findUnique({ where, select: orderSelect });
-  if (existing) return { order: existing, created: false };
+  const requestHash = hashRequest({ paymentMethod, voucherCode, items });
+  const replaySelect = { ...orderSelect, requestHash: true };
+  const existing = await prisma.order.findUnique({ where, select: replaySelect });
+  if (existing) return replayOrder(existing, requestHash);
 
   const orderItems = await buildItems(items);
   const subtotal = orderItems.reduce((total, item) => total.plus(item.lineTotal), new Decimal(0));
@@ -127,6 +148,7 @@ export async function createOrder(user, { paymentMethod, voucherCode, items }, i
         data: {
           orderNumber: createOrderNumber(),
           idempotencyKey,
+          requestHash,
           userId: user.id,
           subtotal,
           discountAmount: discount,
@@ -141,8 +163,8 @@ export async function createOrder(user, { paymentMethod, voucherCode, items }, i
     return { order, created: true };
   } catch (error) {
     if (error.code === 'P2002') {
-      const order = await prisma.order.findUnique({ where, select: orderSelect });
-      if (order) return { order, created: false };
+      const order = await prisma.order.findUnique({ where, select: replaySelect });
+      if (order) return replayOrder(order, requestHash);
     }
     throw error;
   }
