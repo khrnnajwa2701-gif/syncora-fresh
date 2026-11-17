@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './components/RequireAuth.jsx';
 import { RequirePermission } from './components/RequirePermission.jsx';
 import { RequireStaff } from './components/RequireStaff.jsx';
@@ -51,12 +51,12 @@ function App() {
     <Routes>
       <Route path="admin" element={<RequireStaff><AdminLayout /></RequireStaff>}>
         <Route index element={<DashboardPage />} />
-        <Route path="akun" element={<RequireAuth><BuyerDashboardPage /></RequireAuth>} />
+        <Route path="akun" element={<Navigate to="/admin" replace />} />
         <Route path="profil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
         <Route path="cek-transaksi" element={<CheckTransactionPage />} />
         <Route path="bantuan" element={<FaqPage />} />
         <Route path="notifikasi" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
-        <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
+        <Route path="saldo" element={<Navigate to="/admin" replace />} />
         <Route path="pesanan" element={<RequirePermission permission="order.read"><AdminOrdersPage /></RequirePermission>} />
         <Route path="tiket" element={<RequirePermission permission="support.read"><AdminSupportTicketsPage /></RequirePermission>} />
         <Route path="tiket/:id" element={<RequirePermission permission="support.read"><AdminSupportTicketDetailPage /></RequirePermission>} />
