@@ -9,6 +9,7 @@ import { orderEvents } from './orderEvents.js';
 
 const GATEWAY = 'NPAY';
 const STALE_PLACEHOLDER_MS = 60 * 1000;
+const MAX_REJECTED_WEBHOOKS_PER_MINUTE = 30;
 
 const publicSelect = {
   id: true,
@@ -222,16 +223,22 @@ async function recordWebhook(args) {
 
 export async function handleNpayWebhook(rawBody, signature) {
   if (!Buffer.isBuffer(rawBody) || !isValidSignature(rawBody, signature)) {
-    await prisma.paymentWebhook.create({
-      data: {
-        gateway: GATEWAY,
-        eventKey: `rejected:${randomUUID()}`,
-        signatureValid: false,
-        payload: {},
-        status: 'REJECTED',
-        errorMessage: 'Signature tidak valid',
-      },
+    // Batasi pencatatan agar tabel dan lencana webhook tidak dibanjiri request palsu.
+    const recentRejected = await prisma.paymentWebhook.count({
+      where: { gateway: GATEWAY, signatureValid: false, receivedAt: { gte: new Date(Date.now() - 60 * 1000) } },
     });
+    if (recentRejected < MAX_REJECTED_WEBHOOKS_PER_MINUTE) {
+      await prisma.paymentWebhook.create({
+        data: {
+          gateway: GATEWAY,
+          eventKey: `rejected:${randomUUID()}`,
+          signatureValid: false,
+          payload: {},
+          status: 'REJECTED',
+          errorMessage: 'Signature tidak valid',
+        },
+      });
+    }
     return false;
   }
 

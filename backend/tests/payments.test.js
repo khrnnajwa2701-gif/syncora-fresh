@@ -159,6 +159,16 @@ test('webhook palsu ditolak', async () => {
   assert.equal(updated.paymentStatus, 'UNPAID');
 });
 
+test('webhook palsu yang berulang dicatat dengan batas per menit', async () => {
+  await prisma.paymentWebhook.deleteMany({ where: { gateway: 'NPAY', signatureValid: false } });
+  const event = { event: 'transaction.paid', id: 'banjir', amount: 1 };
+  for (let i = 0; i < 35; i += 1) {
+    assert.equal((await sendWebhook(event, '0'.repeat(64))).status, 401);
+  }
+  const logged = await prisma.paymentWebhook.count({ where: { gateway: 'NPAY', signatureValid: false } });
+  assert.equal(logged, 30);
+});
+
 test('nominal yang tidak cocok tidak membuat pesanan lunas', async () => {
   const order = await createOrder();
   const payment = await startPayment(order);

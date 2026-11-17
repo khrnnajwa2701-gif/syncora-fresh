@@ -156,6 +156,12 @@ test('data tujuan dicek sesuai produk', async () => {
   }
 });
 
+test('pesanan lebih dari satu item ditolak', async () => {
+  const item = validBody().items[0];
+  const result = await placeOrder({ paymentMethod: 'QRIS', items: [item, item] });
+  assert.equal(result.status, 400);
+});
+
 test('produk yang tidak tersedia tidak bisa dipesan', async () => {
   await prisma.productVariant.update({ where: { id: variant.id }, data: { stockStatus: 'OUT_OF_STOCK' } });
   assert.equal((await placeOrder()).status, 400);

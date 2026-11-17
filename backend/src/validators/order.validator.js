@@ -12,7 +12,7 @@ export const createOrderSchema = z.strictObject({
       }),
     )
     .min(1)
-    .max(10),
+    .max(1),
 });
 
 export const idempotencyKeySchema = z.string().regex(/^[A-Za-z0-9-]{16,100}$/, 'Idempotency-Key tidak valid');
