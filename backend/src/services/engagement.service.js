@@ -1,5 +1,6 @@
 import { prisma } from '../config/database.js';
 import { AppError } from '../utils/AppError.js';
+import { subtractAmounts } from '../utils/money.js';
 
 function maskName(username) {
   return username.length <= 2 ? `${username[0]}*` : `${username.slice(0, 2)}${'*'.repeat(username.length - 2)}`;
@@ -100,7 +101,7 @@ export async function getSalesReport({ from, to }) {
     successfulOrders: sales._count._all,
     revenue,
     cost,
-    grossProfit: revenue - cost,
+    grossProfit: subtractAmounts(sales._sum.totalAmount, costs._sum.unitCost),
     discounts: sales._sum.discountAmount?.toNumber() ?? 0,
     deposits: deposits._sum.amount?.toNumber() ?? 0,
     refunds: refunds._sum.amount?.toNumber() ?? 0,
