@@ -22,7 +22,10 @@ function classify(result) {
   if (result.status === 'Sukses') return 'SUCCESS';
   if (result.status === 'Pending' || RETRY_RC.has(result.rc)) return null;
   if (SYSTEM_RC.has(result.rc)) return 'MANUAL_REQUIRED';
-  return 'FAILED';
+  // Hanya status Gagal yang resmi dari Digiflazz yang dianggap gagal. Status lain dibiarkan menunggu
+  // supaya respons yang tidak dikenal tidak memicu refund padahal transaksi mungkin berhasil.
+  if (result.status === 'Gagal') return 'FAILED';
+  return null;
 }
 
 function writeLog(orderItemId, action, result = {}) {
