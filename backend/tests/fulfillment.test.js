@@ -399,13 +399,40 @@ test('bayar dengan saldo langsung memicu pengiriman', async () => {
   assert.equal(current.orderStatus, 'SUCCESS');
   assert.equal(digiflazzMock.calls.length, 1);
 });
+test('pesanan lama yang baru mulai diproses tidak dianggap pending lebih dari 24 jam', async () => {
+  const order = await createPaidOrder(PENDING_NO);
+  await fulfillOrder(order.id);
+  const itemId = order.items[0].id;
+  await prisma.orderItem.update({
+    where: { id: itemId },
+    data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
+  });
+  await processFulfillmentQueue();
+
+  const updated = await readOrder(order);
+  assert.equal(updated.items[0].fulfillmentStatus, 'PROCESSING');
+  // Dirapikan supaya tidak mengganggu tes berikutnya.
+  await prisma.orderItem.update({ where: { id: itemId }, data: { fulfillmentStatus: 'FAILED' } });
+});
+test('item PROCESSING lama tanpa waktu mulai tetap dihitung dari waktu dibuat', async () => {
+  const order = await createPaidOrder(PENDING_NO);
+  await fulfillOrder(order.id);
+  await prisma.orderItem.update({
+    where: { id: order.items[0].id },
+    data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000), processingStartedAt: null },
+  });
+  await processFulfillmentQueue();
+
+  const updated = await readOrder(order);
+  assert.equal(updated.items[0].fulfillmentStatus, 'MANUAL_REQUIRED');
+});
 test('pending lebih dari 24 jam diteruskan ke admin tanpa refund', async () => {
   const before = Number(await balance());
   const order = await createPaidOrder(PENDING_NO);
   await fulfillOrder(order.id);
   await prisma.orderItem.update({
     where: { id: order.items[0].id },
-    data: { createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
+    data: { processingStartedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
   });
   await processFulfillmentQueue();
 

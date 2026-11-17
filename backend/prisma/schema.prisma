@@ -269,6 +269,7 @@ model OrderItem {
   providerReferenceId  String?           @map("provider_reference_id") @db.VarChar(100)
   serialNumber         String?           @map("serial_number")
   providerMessage      String?           @map("provider_message")
+  processingStartedAt  DateTime?         @map("processing_started_at") @db.Timestamptz
   createdAt            DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 

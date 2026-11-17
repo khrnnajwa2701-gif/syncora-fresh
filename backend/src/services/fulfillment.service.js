@@ -132,7 +132,11 @@ async function processOrderItems(orderId) {
 
     const claimed = await prisma.orderItem.updateMany({
       where: { id: item.id, fulfillmentStatus: 'PENDING' },
-      data: { fulfillmentStatus: 'PROCESSING', providerReferenceId: item.fulfillmentReference },
+      data: {
+        fulfillmentStatus: 'PROCESSING',
+        providerReferenceId: item.fulfillmentReference,
+        processingStartedAt: new Date(),
+      },
     });
     if (claimed.count === 1) {
       await sendItem(item, sku, 'topup');
@@ -172,8 +176,16 @@ export async function processFulfillmentQueue() {
     await processOrderItems(order.id);
   }
 
+  const stuckBefore = new Date(Date.now() - STUCK_AFTER_MS);
   await prisma.orderItem.updateMany({
-    where: { fulfillmentStatus: 'PROCESSING', createdAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
+    where: {
+      fulfillmentStatus: 'PROCESSING',
+      // Dihitung sejak mulai diproses. Baris lama tanpa waktu mulai memakai waktu dibuat.
+      OR: [
+        { processingStartedAt: { lt: stuckBefore } },
+        { processingStartedAt: null, createdAt: { lt: stuckBefore } },
+      ],
+    },
     data: {
       fulfillmentStatus: 'MANUAL_REQUIRED',
       providerMessage: 'Pending lebih dari 24 jam, cek status di Digiflazz sebelum memutuskan',
