@@ -111,9 +111,37 @@ async function buildItems(items) {
   });
 }
 
+function normalizeDestination(destination) {
+  const entries = Object.entries(destination ?? {}).filter(([, value]) => value);
+  return JSON.stringify(entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+async function findReplay(where, request) {
+  const found = await prisma.order.findUnique({
+    where,
+    select: { ...orderSelect, voucher: { select: { code: true } } },
+  });
+  if (!found) return null;
+
+  const { voucher, ...order } = found;
+  const sameVoucher = (voucher?.code ?? '').toUpperCase() === (request.voucherCode ?? '').toUpperCase();
+  const sameItems =
+    order.items.length === request.items.length &&
+    order.items.every(
+      (item, index) =>
+        item.variantId === request.items[index].variantId &&
+        normalizeDestination(item.destination) === normalizeDestination(request.items[index].destination),
+    );
+  if (order.paymentMethod !== request.paymentMethod || !sameVoucher || !sameItems) {
+    throw new AppError(422, 'Idempotency-Key sudah dipakai untuk permintaan yang berbeda');
+  }
+  return order;
+}
+
 export async function createOrder(user, { paymentMethod, voucherCode, items }, idempotencyKey) {
   const where = { userId_idempotencyKey: { userId: user.id, idempotencyKey } };
-  const existing = await prisma.order.findUnique({ where, select: orderSelect });
+  const request = { paymentMethod, voucherCode, items };
+  const existing = await findReplay(where, request);
   if (existing) return { order: existing, created: false };
 
   const orderItems = await buildItems(items);
@@ -141,7 +169,7 @@ export async function createOrder(user, { paymentMethod, voucherCode, items }, i
     return { order, created: true };
   } catch (error) {
     if (error.code === 'P2002') {
-      const order = await prisma.order.findUnique({ where, select: orderSelect });
+      const order = await findReplay(where, request);
       if (order) return { order, created: false };
     }
     throw error;
