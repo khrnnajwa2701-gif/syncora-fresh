@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { authenticate, hasPermission, requirePermission } from '../middleware/auth.js';
 import * as engagement from '../services/engagement.service.js';
 import * as notifications from '../services/notification.service.js';
 import { audit } from '../utils/audit.js';
@@ -78,5 +78,8 @@ export const reportRouter = Router();
 reportRouter.use(authenticate, requirePermission('report.read'));
 
 reportRouter.get('/sales', async (req, res) => {
-  res.json({ report: await engagement.getSalesReport(reportQuerySchema.parse(req.query)) });
+  const report = await engagement.getSalesReport(reportQuerySchema.parse(req.query));
+  if (await hasPermission(req.user, 'cost.read')) return res.json({ report });
+  const { cost, grossProfit, ...withoutCost } = report;
+  res.json({ report: withoutCost });
 });

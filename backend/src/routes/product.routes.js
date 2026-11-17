@@ -1,6 +1,7 @@
 import { Router } from 'express';
-import { authenticate, requirePermission } from '../middleware/auth.js';
+import { authenticate, hasPermission, requirePermission } from '../middleware/auth.js';
 import * as service from '../services/product.service.js';
+import { AppError } from '../utils/AppError.js';
 import { audit } from '../utils/audit.js';
 import { idParamSchema } from '../validators/category.validator.js';
 import {
@@ -29,7 +30,8 @@ export const adminProductRouter = Router();
 adminProductRouter.use(authenticate);
 
 adminProductRouter.get('/', requirePermission('product.read'), async (req, res) => {
-  res.json({ products: await service.listAdminProducts() });
+  const products = await service.listAdminProducts();
+  res.json({ products: (await hasPermission(req.user, 'cost.read')) ? products : service.hideProductsCost(products) });
 });
 
 adminProductRouter.post('/', requirePermission('product.create'), async (req, res) => {
@@ -52,7 +54,7 @@ adminProductRouter.delete('/:id', requirePermission('product.delete'), async (re
   res.json({ message: 'Produk dihapus' });
 });
 
-adminProductRouter.post('/:id/variants', requirePermission('product.update'), async (req, res) => {
+adminProductRouter.post('/:id/variants', requirePermission('product.update', 'cost.read'), async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   const variant = await service.createVariant(id, createVariantSchema.parse(req.body));
   await audit(req, 'variant.create', 'variant', variant.id, { productId: id });
@@ -61,9 +63,14 @@ adminProductRouter.post('/:id/variants', requirePermission('product.update'), as
 
 adminProductRouter.patch('/:id/variants/:variantId', requirePermission('product.update'), async (req, res) => {
   const { id, variantId } = variantParamSchema.parse(req.params);
-  const variant = await service.updateVariant(id, variantId, updateVariantSchema.parse(req.body));
+  const data = updateVariantSchema.parse(req.body);
+  const canSeeCost = await hasPermission(req.user, 'cost.read');
+  if (data.costPrice !== undefined && !canSeeCost) {
+    throw new AppError(403, 'Anda tidak memiliki izin untuk mengubah harga modal');
+  }
+  const variant = await service.updateVariant(id, variantId, data);
   await audit(req, 'variant.update', 'variant', variantId, { fields: Object.keys(req.body) });
-  res.json({ variant });
+  res.json({ variant: canSeeCost ? variant : service.hideVariantCost(variant) });
 });
 
 adminProductRouter.delete('/:id/variants/:variantId', requirePermission('product.delete'), async (req, res) => {

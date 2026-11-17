@@ -26,6 +26,10 @@ export async function authenticate(req, res, next) {
   next();
 }
 
+export async function hasPermission(user, key) {
+  return (await getPermissionKeys(user)).includes(key);
+}
+
 export function requirePermission(...requiredKeys) {
   return async (req, res, next) => {
     const keys = await getPermissionKeys(req.user);

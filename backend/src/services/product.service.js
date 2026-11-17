@@ -91,6 +91,15 @@ export async function getPublicProduct(slug) {
   return product;
 }
 
+export function hideVariantCost(variant) {
+  const { costPrice, ...rest } = variant;
+  return rest;
+}
+
+export function hideProductsCost(products) {
+  return products.map((product) => ({ ...product, variants: product.variants.map(hideVariantCost) }));
+}
+
 export function listAdminProducts() {
   return prisma.product.findMany({
     orderBy: order,
