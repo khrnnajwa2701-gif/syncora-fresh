@@ -41,8 +41,20 @@ Migrasi memakai `syncora_owner`. Aplikasi berjalan memakai `syncora_app`.
     DIGIFLAZZ_USERNAME=...
     DIGIFLAZZ_API_KEY=...
     DIGIFLAZZ_WEBHOOK_SECRET=...
+    APP_URL=https://domain-anda.com
+    EMAIL_MODE=live
+    RESEND_API_KEY=...
+    EMAIL_FROM="SYNCORA <noreply@domain-anda.com>"
+    GLOBAL_RATE_LIMIT_PER_MINUTE=600
 
 Buat `JWT_SECRET` baru, jangan memakai nilai dari laptop. File `.env` hanya boleh dibaca oleh pengguna yang menjalankan aplikasi.
+
+Keterangan variabel tambahan:
+
+- `EMAIL_MODE=live`, `RESEND_API_KEY`, dan `EMAIL_FROM`: di production server menolak menyala kalau email belum `live`. `RESEND_API_KEY` wajib terisi, dan domain pengirim di `EMAIL_FROM` perlu sudah terdaftar di Resend.
+- `APP_URL`: alamat situs yang dipakai untuk tautan di email. Kalau kosong, dipakai nilai `CORS_ORIGIN`.
+- `TRUST_PROXY=1` harus benar kalau backend ada di belakang Nginx. Kalau salah (misalnya 0), semua pengguna terlihat memakai IP Nginx, sehingga batas percobaan login dan batas permintaan per IP mengenai semua orang sekaligus.
+- `GLOBAL_RATE_LIMIT_PER_MINUTE`: batas permintaan per IP per menit untuk seluruh `/api` (webhook dan `/api/health` tidak ikut dibatasi). Kalau tidak diisi, production memakai 600. Isi `0` untuk menonaktifkan. Pantau setelah live, lalu sesuaikan kalau pengguna sah ikut terkena batas.
 
 Mode `live` memproses uang sungguhan, jadi uji dulu dengan server staging sesuai bagian 8. Server menolak menyala kalau hanya salah satu dari NPay dan Digiflazz yang memakai `live`.
 
@@ -82,6 +94,13 @@ Jalankan satu proses saja, karena batas percobaan login dan cache harga disimpan
       server_name domain-anda.com;
       root /var/www/syncora;
 
+      client_max_body_size 3m;
+
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header X-Frame-Options "DENY" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header Strict-Transport-Security "max-age=31536000" always;
+
       location /api/ {
         proxy_pass http://127.0.0.1:4000;
         proxy_set_header Host $host;
@@ -95,6 +114,12 @@ Jalankan satu proses saja, karena batas percobaan login dan cache harga disimpan
     }
 
 Alihkan HTTP ke HTTPS. Backend tidak boleh bisa diakses langsung dari internet.
+
+Catatan:
+
+- `client_max_body_size 3m` diperlukan karena bawaan Nginx hanya 1 MB, sedangkan lampiran bantuan boleh sampai 2 MB. Tanpa ini unggahan ditolak Nginx dengan error 413.
+- Header `Strict-Transport-Security` membuat browser selalu memakai HTTPS. Aktifkan setelah HTTPS terbukti berjalan baik.
+- Header di atas melengkapi header dari backend (helmet), yang hanya berlaku untuk `/api`. Content-Security-Policy untuk halaman frontend belum disertakan, karena perlu diuji dulu terhadap hasil build.
 
 ## 7. Webhook
 
@@ -121,6 +146,8 @@ Jadwalkan backup harian, dan simpan salinannya di luar server:
     BACKUP_DIR=/srv/syncora-backups PG_BIN=/usr/bin node --env-file=.env scripts/backup-db.js
 
 Untuk backup, `DATABASE_URL` harus memakai user yang boleh membaca semua tabel. Uji pemulihan secara berkala dengan `scripts/restore-check.js`.
+
+Skrip di atas mencadangkan database. Belum dipastikan bahwa file unggahan di folder `storage/` (lampiran bantuan) ikut tercakup, jadi salin juga folder itu ke tempat backup, dan uji pemulihannya bersama database.
 
 ## 10. Pemantauan rutin
 
