@@ -91,8 +91,15 @@ export async function getPublicProduct(slug) {
   return product;
 }
 
-export function listAdminProducts() {
-  return prisma.product.findMany({
+// Harga modal hanya untuk pemegang izin cost.read. Tanpa izin, kolomnya dibuang dari jawaban.
+export function hideCost(variant) {
+  const visible = { ...variant };
+  delete visible.costPrice;
+  return visible;
+}
+
+export async function listAdminProducts({ canReadCost = false } = {}) {
+  const products = await prisma.product.findMany({
     orderBy: order,
     include: {
       category: { select: { id: true, name: true } },
@@ -102,6 +109,8 @@ export function listAdminProducts() {
       },
     },
   });
+  if (canReadCost) return products;
+  return products.map((product) => ({ ...product, variants: product.variants.map(hideCost) }));
 }
 
 export async function createProduct(data) {

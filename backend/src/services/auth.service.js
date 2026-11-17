@@ -20,6 +20,12 @@ export async function getPermissionKeys(user) {
   return [];
 }
 
+// Owner selalu boleh melihat harga modal. Admin hanya jika diberi izin cost.read.
+export async function canReadCost(user) {
+  if (user.role.name === 'OWNER') return true;
+  return (await getPermissionKeys(user)).includes('cost.read');
+}
+
 export async function toSafeUser(user) {
   return {
     id: user.id,

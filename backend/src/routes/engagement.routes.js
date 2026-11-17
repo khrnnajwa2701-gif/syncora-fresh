@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate, requirePermission } from '../middleware/auth.js';
+import { canReadCost } from '../services/auth.service.js';
 import * as engagement from '../services/engagement.service.js';
 import * as notifications from '../services/notification.service.js';
 import { audit } from '../utils/audit.js';
@@ -77,6 +78,12 @@ export const reportRouter = Router();
 
 reportRouter.use(authenticate, requirePermission('report.read'));
 
+const COST_REPORT_FIELDS = new Set(['cost', 'grossProfit']);
+
 reportRouter.get('/sales', async (req, res) => {
-  res.json({ report: await engagement.getSalesReport(reportQuerySchema.parse(req.query)) });
+  const report = await engagement.getSalesReport(reportQuerySchema.parse(req.query));
+  if (await canReadCost(req.user)) return res.json({ report });
+  // Tanpa cost.read, modal dan laba kotor tidak ikut dikirim.
+  const visible = Object.fromEntries(Object.entries(report).filter(([key]) => !COST_REPORT_FIELDS.has(key)));
+  return res.json({ report: visible });
 });

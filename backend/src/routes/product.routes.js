@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import * as service from '../services/product.service.js';
+import { canReadCost } from '../services/auth.service.js';
 import { audit } from '../utils/audit.js';
 import { idParamSchema } from '../validators/category.validator.js';
 import {
@@ -28,8 +29,16 @@ export const adminProductRouter = Router();
 
 adminProductRouter.use(authenticate);
 
+// Menulis harga modal butuh izin yang sama dengan melihatnya.
+const requireCostAccess = requirePermission('cost.read');
+
+function requireCostAccessForCostChange(req, res, next) {
+  if (req.body && Object.hasOwn(req.body, 'costPrice')) return requireCostAccess(req, res, next);
+  return next();
+}
+
 adminProductRouter.get('/', requirePermission('product.read'), async (req, res) => {
-  res.json({ products: await service.listAdminProducts() });
+  res.json({ products: await service.listAdminProducts({ canReadCost: await canReadCost(req.user) }) });
 });
 
 adminProductRouter.post('/', requirePermission('product.create'), async (req, res) => {
@@ -52,19 +61,24 @@ adminProductRouter.delete('/:id', requirePermission('product.delete'), async (re
   res.json({ message: 'Produk dihapus' });
 });
 
-adminProductRouter.post('/:id/variants', requirePermission('product.update'), async (req, res) => {
+adminProductRouter.post('/:id/variants', requirePermission('product.update'), requireCostAccess, async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
   const variant = await service.createVariant(id, createVariantSchema.parse(req.body));
   await audit(req, 'variant.create', 'variant', variant.id, { productId: id });
   res.status(201).json({ variant });
 });
 
-adminProductRouter.patch('/:id/variants/:variantId', requirePermission('product.update'), async (req, res) => {
-  const { id, variantId } = variantParamSchema.parse(req.params);
-  const variant = await service.updateVariant(id, variantId, updateVariantSchema.parse(req.body));
-  await audit(req, 'variant.update', 'variant', variantId, { fields: Object.keys(req.body) });
-  res.json({ variant });
-});
+adminProductRouter.patch(
+  '/:id/variants/:variantId',
+  requirePermission('product.update'),
+  requireCostAccessForCostChange,
+  async (req, res) => {
+    const { id, variantId } = variantParamSchema.parse(req.params);
+    const variant = await service.updateVariant(id, variantId, updateVariantSchema.parse(req.body));
+    await audit(req, 'variant.update', 'variant', variantId, { fields: Object.keys(req.body) });
+    res.json({ variant: (await canReadCost(req.user)) ? variant : service.hideCost(variant) });
+  },
+);
 
 adminProductRouter.delete('/:id/variants/:variantId', requirePermission('product.delete'), async (req, res) => {
   const { id, variantId } = variantParamSchema.parse(req.params);
