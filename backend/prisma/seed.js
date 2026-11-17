@@ -6,6 +6,8 @@ const roles = [
   { name: 'BUYER', description: 'Pembeli, hanya mengakses toko dan data miliknya' },
 ];
 
+// deposit.approve dan payment.settings sengaja terdaftar tetapi belum dipakai route mana pun
+// (dicadangkan untuk fase berikutnya). Daftar itu dijaga oleh tests/permissions.test.js.
 const permissions = [
   'dashboard.read', 'user.read', 'user.manage', 'admin.manage',
   'product.read', 'product.create', 'product.update', 'product.delete', 'category.manage',
