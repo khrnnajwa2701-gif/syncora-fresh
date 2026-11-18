@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { settings } from '../config/settings.js';
 
 const TIMEOUT_MS = 30000;
@@ -87,7 +88,8 @@ async function request(method, path, body) {
     throw new Error('Koneksi ke Melo gagal');
   }
   const json = await response.json().catch(() => null);
-  return { status: response.status, body: json };
+  const retryAfter = Number(response.headers.get('Retry-After'));
+  return { status: response.status, body: json, retryAfter: Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 120) : null };
 }
 
 function rejected(message) {
@@ -120,19 +122,28 @@ const real = {
   },
 
   // Katalog lengkap apa adanya dari Melo (semua field). Batas halaman bisa dinaikkan untuk skrip baca-saja.
-  async catalog({ maxPages = MAX_PRICE_PAGES } = {}) {
+  // Opsi untuk skrip baca-saja: jeda antar halaman, dan menunggu lalu mengulang saat kena batas laju (429).
+  // Bawaan semuanya mati, jadi perilaku untuk pemakaian lain tidak berubah.
+  async catalog({ maxPages = MAX_PRICE_PAGES, pageDelayMs = 0, retryWaitMs = 0, maxRetries = 0, onProgress } = {}) {
     const items = [];
     let cursor = null;
     for (let page = 0; page < maxPages; page += 1) {
       const query = new URLSearchParams({ limit: '500' });
       if (cursor) query.set('cursor', cursor);
-      const { status, body } = await request('GET', `/pricelists?${query}`);
+      let result = await request('GET', `/pricelists?${query}`);
+      for (let attempt = 0; result.status === 429 && attempt < maxRetries; attempt += 1) {
+        await sleep(result.retryAfter ? result.retryAfter * 1000 : retryWaitMs);
+        result = await request('GET', `/pricelists?${query}`);
+      }
+      const { status, body } = result;
       if (status !== 200 || !body?.success || !Array.isArray(body.data)) {
         throw new Error(`Daftar harga Melo tidak tersedia (HTTP ${status})`);
       }
       items.push(...body.data);
+      onProgress?.({ page: page + 1, count: items.length });
       cursor = body.meta?.pagination?.next_cursor;
       if (!body.meta?.pagination?.has_more || !cursor) return items;
+      if (pageDelayMs > 0) await sleep(pageDelayMs);
     }
     throw new Error('Daftar harga Melo terlalu panjang');
   },
