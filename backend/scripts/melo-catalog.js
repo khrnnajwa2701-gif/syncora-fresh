@@ -50,6 +50,7 @@ try {
       pageDelayMs: 1500,
       retryWaitMs: 15000,
       maxRetries: 8,
+      onRetry: ({ page, attempt, reason }) => console.log(`  halaman ${page}: ${reason}, mencoba lagi (${attempt}/8)...`),
       onProgress: ({ page, count }) => {
         if (page % 10 === 0) console.log(`  halaman ${page}, ${count} produk`);
       },

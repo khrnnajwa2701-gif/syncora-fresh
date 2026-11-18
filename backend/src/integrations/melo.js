@@ -83,9 +83,12 @@ async function request(method, path, body) {
       },
       body: body ? JSON.stringify(body) : undefined,
     });
-  } catch {
+  } catch (cause) {
     // Pesan error asli sengaja tidak diteruskan, supaya alamat atau data permintaan tidak ikut tercatat.
-    throw new Error('Koneksi ke Melo gagal');
+    // Hanya kode pendek (misalnya ECONNRESET atau TimeoutError) yang disimpan untuk diagnosis.
+    const error = new Error('Koneksi ke Melo gagal');
+    error.code = String(cause?.cause?.code ?? cause?.name ?? '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 40);
+    throw error;
   }
   const json = await response.json().catch(() => null);
   const retryAfter = Number(response.headers.get('Retry-After'));
@@ -124,16 +127,32 @@ const real = {
   // Katalog lengkap apa adanya dari Melo (semua field). Batas halaman bisa dinaikkan untuk skrip baca-saja.
   // Opsi untuk skrip baca-saja: jeda antar halaman, dan menunggu lalu mengulang saat kena batas laju (429).
   // Bawaan semuanya mati, jadi perilaku untuk pemakaian lain tidak berubah.
-  async catalog({ maxPages = MAX_PRICE_PAGES, pageDelayMs = 0, retryWaitMs = 0, maxRetries = 0, onProgress } = {}) {
+  // Yang diulang (maksimal maxRetries kali per halaman): batas laju 429, koneksi putus,
+  // dan isi yang tidak terbaca. Semuanya permintaan baca, jadi aman diulang.
+  async catalog({ maxPages = MAX_PRICE_PAGES, pageDelayMs = 0, retryWaitMs = 0, maxRetries = 0, onProgress, onRetry } = {}) {
     const items = [];
     let cursor = null;
     for (let page = 0; page < maxPages; page += 1) {
       const query = new URLSearchParams({ limit: '500' });
       if (cursor) query.set('cursor', cursor);
-      let result = await request('GET', `/pricelists?${query}`);
-      for (let attempt = 0; result.status === 429 && attempt < maxRetries; attempt += 1) {
-        await sleep(result.retryAfter ? result.retryAfter * 1000 : retryWaitMs);
-        result = await request('GET', `/pricelists?${query}`);
+      let result;
+      for (let attempt = 0; ; attempt += 1) {
+        let reason = null;
+        try {
+          result = await request('GET', `/pricelists?${query}`);
+          if (result.status === 429) reason = 'HTTP 429';
+          else if (result.status === 200 && !result.body) reason = 'isi tidak terbaca';
+        } catch (error) {
+          if (attempt >= maxRetries) {
+            const detail = error.code ? `, ${error.code}` : '';
+            throw new Error(`${error.message} (halaman ${page + 1}${detail})`);
+          }
+          reason = error.code || 'koneksi putus';
+          result = null;
+        }
+        if (!reason || attempt >= maxRetries) break;
+        onRetry?.({ page: page + 1, attempt: attempt + 1, reason });
+        await sleep(result?.retryAfter ? result.retryAfter * 1000 : retryWaitMs);
       }
       const { status, body } = result;
       if (status !== 200 || !body?.success || !Array.isArray(body.data)) {
