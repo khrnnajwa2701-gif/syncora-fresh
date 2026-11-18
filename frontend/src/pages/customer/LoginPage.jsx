@@ -6,20 +6,26 @@ import { PasswordInput } from '../../components/PasswordInput.jsx';
 import { BottomWave, FloatingIcons, Sparkle, WaveBackdrop, fadeBottom } from '../../components/Decor.jsx';
 
 const inputClass =
-  'w-full rounded-2xl border border-[#c3d5f7] bg-white/90 py-3.5 pl-12 pr-4 text-base text-[#0b2a6f] placeholder:text-[#7b8fb8] focus:border-[#2f6bff]';
+  'w-full rounded-2xl border border-line bg-surface/90 py-3 pl-11 pr-4 text-[15px] sm:py-3.5 sm:pl-12 sm:text-base text-text placeholder:text-muted focus:border-accent';
 const isStaff = (user) => ['OWNER', 'ADMIN'].includes(user.role);
 
 const perks = [
-  { title: 'Proses', text: 'Instan', icon: 'M13 2 4 14h6l-1 8 9-12h-6Z' },
-  { title: 'Aman &', text: 'Terpercaya', icon: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Zm-1.2 13-3-3 1.4-1.4 1.6 1.6 4-4L16 9.6Z' },
-  { title: 'Harga', text: 'Bersahabat', icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm7 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3ZM8 17l8-10 1.2 1L9.2 18Z' },
+  { title: 'Proses', text: 'Instan', icon: 'M13 3 5 13.500h6L10 21l8-10.500h-6Z' },
+  { title: 'Aman &', text: 'Terpercaya', icon: 'M12 3 5 6v5.500c0 4.300 3 7.800 7 9.500 4-1.700 7-5.200 7-9.500V6ZM9 12l2.200 2.200L15.500 10' },
+  { title: 'Harga', text: 'Bersahabat', icon: 'M18.500 5.500 5.500 18.500M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z' },
 ];
 
 function FieldIcon({ path }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-[#5b78b5]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-5 w-5 sm:left-4 -translate-y-1/2 text-muted transition-colors group-focus-within:text-accent" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <path d={path} />
     </svg>
+  );
+}
+
+function FocusLine() {
+  return (
+    <span aria-hidden="true" className="pointer-events-none absolute inset-x-5 bottom-0 z-10 h-[3px] origin-left scale-x-0 rounded-full bg-accent transition-transform duration-300 group-focus-within:scale-x-100" />
   );
 }
 
@@ -69,27 +75,27 @@ export function LoginPage() {
   }
 
   return (
-    <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#eaf2ff] via-[#d6e5ff] to-[#b5cffd] text-[#0b2a6f] lg:min-h-[860px]">
+    <section className="relative isolate overflow-hidden text-text lg:min-h-[860px]">
       <WaveBackdrop />
 
-      <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:gap-8 lg:py-16">
+      <div className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-6 sm:px-6 sm:py-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:gap-8 lg:py-16">
         <div className="relative order-2 lg:order-1">
-          <p className="fade-up inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-sm font-bold text-[#1d4ed8] shadow-sm">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6Z" /></svg>
+          <p className="fade-up inline-flex items-center gap-2 rounded-full bg-surface/70 px-4 py-1.5 text-sm font-bold text-accent shadow-sm">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 3 5 13.500h6L10 21l8-10.500h-6Z" /></svg>
             Top up game dan produk digital
           </p>
-          <h1 style={{ animationDelay: '80ms' }} className="fade-up mt-5 max-w-[41rem] font-display text-4xl font-extrabold leading-[1.08] sm:text-5xl xl:text-[3.3rem]">
-            Top up lebih mudah, lebih hemat di <span className="italic text-[#1d5cff]">Syncora!</span>
+          <h1 style={{ animationDelay: '80ms' }} className="fade-up mt-5 max-w-[41rem] font-display text-3xl sm:text-4xl font-extrabold leading-[1.08] sm:text-5xl xl:text-[3.3rem]">
+            Top up lebih mudah, lebih hemat di <span className="italic text-accent">Syncora!</span>
           </h1>
-          <svg aria-hidden="true" viewBox="0 0 240 14" className="mt-1 hidden h-3.5 w-56 text-[#1d5cff] lg:block"><path d="M2 10C60 2 150 2 238 6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
-          <p style={{ animationDelay: '160ms' }} className="fade-up mt-4 max-w-md text-lg font-medium text-[#34508f]">
+          <svg aria-hidden="true" viewBox="0 0 240 14" className="mt-1 hidden h-3.5 w-56 text-accent lg:block"><path d="M2 10C60 2 150 2 238 6" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" /></svg>
+          <p style={{ animationDelay: '160ms' }} className="fade-up mt-4 max-w-md text-lg font-medium text-muted">
             Proses cepat, harga terbaik, dan transaksi aman. Bayar dengan QRIS, pantau pesanan kapan saja.
           </p>
           <ul style={{ animationDelay: '240ms' }} className="fade-up mt-6 flex flex-wrap gap-x-8 gap-y-4">
             {perks.map((perk) => (
               <li key={perk.title} className="flex items-center gap-3">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 text-[#1d4ed8] shadow-sm">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor"><path d={perk.icon} /></svg>
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface/70 text-accent shadow-sm">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={perk.icon} /></svg>
                 </span>
                 <span className="text-sm font-bold leading-tight">{perk.title}<br />{perk.text}</span>
               </li>
@@ -97,53 +103,55 @@ export function LoginPage() {
           </ul>
         </div>
 
-        <div className="fade-up relative order-1 w-full max-w-lg justify-self-center rounded-[28px] bg-white/95 p-6 shadow-[0_30px_80px_-24px_rgba(23,64,201,0.55)] sm:p-9 lg:order-2 lg:justify-self-end" style={{ animationDelay: '120ms' }}>
-          <Sparkle className="absolute -right-3 -top-3 hidden h-7 w-7 text-[#2f6bff] sm:block" />
-          <h2 className="font-display text-3xl font-extrabold sm:text-4xl">Selamat datang!</h2>
-          <p className="mt-1 text-[#34508f]">Masuk untuk melanjutkan ke Syncora</p>
-          <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+        <div className="fade-up relative order-1 w-full max-w-lg justify-self-center rounded-[28px] bg-surface/95 p-5 shadow-[0_30px_80px_-24px_rgba(23,64,201,0.55)] sm:p-9 lg:order-2 lg:justify-self-end" style={{ animationDelay: '120ms' }}>
+          <Sparkle className="absolute -right-3 -top-3 hidden h-7 w-7 text-accent sm:block" />
+          <h2 className="font-display text-2xl font-extrabold sm:text-4xl">Selamat datang!</h2>
+          <p className="mt-1 text-sm text-muted sm:text-base">Masuk untuk melanjutkan ke Syncora</p>
+          <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3 sm:mt-6 sm:gap-4">
             <label className="text-sm font-semibold">
               <span className="sr-only">Email atau username</span>
-              <span className="relative block">
+              <span className="group relative block">
                 <FieldIcon path="M3 6h18v12H3ZM3 7l9 6.500L21 7" />
                 <input name="email" type="text" autoComplete="username" required placeholder="Email atau username" className={inputClass} />
+                <FocusLine />
               </span>
             </label>
             <label className="text-sm font-semibold">
               <span className="sr-only">Password</span>
-              <span className="relative block">
+              <span className="group relative block">
                 <FieldIcon path="M6 11h12v9H6ZM8.500 11V8a3.500 3.500 0 0 1 7 0v3" />
                 <PasswordInput name="password" autoComplete="current-password" required placeholder="Password" className={inputClass} />
+                <FocusLine />
               </span>
             </label>
             <div className="-mt-1 text-right text-sm">
-              <Link to="/lupa-password" className="font-semibold text-[#1d4ed8] underline">Lupa password?</Link>
+              <Link to="/lupa-password" className="font-semibold text-accent underline">Lupa password?</Link>
             </div>
-            {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">{error}</p>}
+            {error && <p role="alert" className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-medium text-red-500">{error}</p>}
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-2xl bg-gradient-to-r from-[#2f7bff] to-[#1740c9] px-5 py-4 text-base font-bold text-white shadow-lg shadow-[#1d4ed8]/35 hover:brightness-110 disabled:opacity-60"
+              className="rounded-2xl bg-gradient-to-r from-[#2f7bff] to-[#1740c9] px-5 py-3 text-base font-bold text-white sm:py-4 shadow-lg shadow-[#1d4ed8]/35 hover:brightness-110 disabled:opacity-60"
             >
               {submitting ? 'Memproses...' : 'Masuk →'}
             </button>
           </form>
 
-          <div className="my-5 flex items-center gap-3 text-xs text-[#5b78b5]">
-            <span className="h-px flex-1 bg-[#d3e0f7]" />
+          <div className="my-4 flex items-center gap-3 text-xs sm:my-5 text-muted">
+            <span className="h-px flex-1 bg-line" />
             atau lanjut dengan
-            <span className="h-px flex-1 bg-[#d3e0f7]" />
+            <span className="h-px flex-1 bg-line" />
           </div>
-          <div className="grid gap-3">
-            <button type="button" disabled title="Segera hadir" className="flex items-center justify-center gap-3 rounded-2xl border border-[#d3e0f7] bg-white px-4 py-3 text-sm font-semibold text-[#0b2a6f] opacity-70">
-              <GoogleMark /> Lanjut dengan Google <span className="rounded-full bg-[#eaf2ff] px-2 py-0.5 text-[10px] font-bold text-[#1d4ed8]">Segera hadir</span>
+          <div className="grid gap-2 sm:gap-3">
+            <button type="button" disabled title="Segera hadir" className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2.5 text-[13px] font-semibold sm:gap-3 sm:px-4 sm:py-3 sm:text-sm text-text opacity-70">
+              <GoogleMark /> Lanjut dengan Google <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-accent">Segera hadir</span>
             </button>
-            <button type="button" disabled title="Segera hadir" className="flex items-center justify-center gap-3 rounded-2xl border border-[#d3e0f7] bg-white px-4 py-3 text-sm font-semibold text-[#0b2a6f] opacity-70">
-              <DiscordMark /> Lanjut dengan Discord <span className="rounded-full bg-[#eaf2ff] px-2 py-0.5 text-[10px] font-bold text-[#1d4ed8]">Segera hadir</span>
+            <button type="button" disabled title="Segera hadir" className="flex items-center justify-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2.5 text-[13px] font-semibold sm:gap-3 sm:px-4 sm:py-3 sm:text-sm text-text opacity-70">
+              <DiscordMark /> Lanjut dengan Discord <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-bold text-accent">Segera hadir</span>
             </button>
           </div>
-          <p className="mt-6 text-center text-sm text-[#34508f]">
-            Belum punya akun? <Link to="/daftar" className="font-bold text-[#1d4ed8] underline">Daftar sekarang</Link>
+          <p className="mt-4 text-center text-sm text-muted sm:mt-6">
+            Belum punya akun? <Link to="/daftar" className="font-bold text-accent underline">Daftar sekarang</Link>
           </p>
         </div>
       </div>

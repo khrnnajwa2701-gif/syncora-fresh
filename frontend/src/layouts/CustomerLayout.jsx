@@ -46,16 +46,26 @@ export function CustomerLayout() {
             <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-lg text-on-accent">S</span>
             Syncora
           </Link>
+          <div className="flex items-center gap-2 md:hidden">
+            <button
+              type="button"
+              aria-label="Ganti tema"
+              onClick={toggleTheme}
+              className="rounded-full border border-line px-3 py-1.5 text-sm font-semibold text-text hover:border-accent"
+            >
+              {theme === 'dark' ? 'Terang' : 'Gelap'}
+            </button>
           <button
             type="button"
             aria-label="Buka menu"
             aria-expanded={menuOpen}
             aria-controls="menu-utama"
             onClick={() => setMenuOpen((current) => !current)}
-            className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-text hover:border-accent md:hidden"
+            className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-text hover:border-accent"
           >
             {menuOpen ? 'Tutup' : 'Menu'}
           </button>
+          </div>
           <nav
             id="menu-utama"
             aria-label="Navigasi utama"
@@ -113,7 +123,7 @@ export function CustomerLayout() {
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded-full border border-line px-3 py-1.5 text-sm text-text hover:border-accent"
+              className="hidden rounded-full border border-line px-3 py-1.5 text-sm text-text hover:border-accent md:inline-block"
             >
               {theme === 'dark' ? 'Mode terang' : 'Mode gelap'}
             </button>

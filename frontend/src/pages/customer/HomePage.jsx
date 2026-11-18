@@ -3,10 +3,10 @@ import { Sparkle, WaveBackdrop } from '../../components/Decor.jsx';
 import HomeSocialProof from '../../components/HomeSocialProof.jsx';
 
 const highlights = [
-  { title: 'Proses', text: 'Instan', icon: 'M13 2 4 14h6l-1 8 9-12h-6Z' },
-  { title: 'Aman &', text: 'Terpercaya', icon: 'M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5Zm-1.2 13-3-3 1.4-1.4 1.6 1.6 4-4L16 9.6Z' },
-  { title: 'Harga', text: 'Bersahabat', icon: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM8.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm7 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3ZM8 17l8-10 1.2 1L9.2 18Z' },
-  { title: 'Ada yang', text: 'Membantu', icon: 'M12 3a8 8 0 0 0-8 8v4a3 3 0 0 0 3 3h1v-7H6v-1a6 6 0 0 1 12 0v1h-2v7h2a2 2 0 0 1-2 2h-3v2h3a4 4 0 0 0 4-4v-3a3 3 0 0 0 0-1v-4a8 8 0 0 0-8-8Z' },
+  { title: 'Proses', text: 'Instan', icon: 'M13 3 5 13.500h6L10 21l8-10.500h-6Z' },
+  { title: 'Aman &', text: 'Terpercaya', icon: 'M12 3 5 6v5.500c0 4.300 3 7.800 7 9.500 4-1.700 7-5.200 7-9.500V6ZM9 12l2.200 2.200L15.500 10' },
+  { title: 'Harga', text: 'Bersahabat', icon: 'M18.500 5.500 5.500 18.500M8 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16 18a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z' },
+  { title: 'Ada yang', text: 'Membantu', icon: 'M4.500 14v-2a7.500 7.500 0 0 1 15 0v2M4.500 14h3v4.500h-1.500a1.500 1.500 0 0 1-1.500-1.500ZM19.500 14h-3v4.500H18a1.500 1.500 0 0 0 1.500-1.500ZM18 18.500c0 1.600-2.500 2.500-6 2.500' },
 ];
 
 export function HomePage() {
@@ -16,7 +16,7 @@ export function HomePage() {
         <WaveBackdrop />
         <div className="relative z-10 mx-auto max-w-6xl px-4 pb-28 pt-10 sm:pt-14 md:pb-48 md:pt-16 lg:pb-52">
           <p className="fade-up inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-4 py-1.5 text-sm font-bold text-accent shadow-sm backdrop-blur">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6Z" /></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 3 5 13.500h6L10 21l8-10.500h-6Z" /></svg>
             Top Up Game &amp; Digital Product
           </p>
           <h1 style={{ animationDelay: '80ms' }} className="fade-up mt-5 max-w-2xl font-display text-4xl font-extrabold leading-[1.08] sm:text-5xl lg:text-6xl">
@@ -55,7 +55,7 @@ export function HomePage() {
           {highlights.map((item) => (
             <li key={item.title} className="flex items-center justify-center gap-3 md:border-r md:border-line md:last:border-r-0">
               <span aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent/10 text-accent">
-                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor"><path d={item.icon} /></svg>
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={item.icon} /></svg>
               </span>
               <span className="text-sm font-bold leading-tight">{item.title}<br />{item.text}</span>
             </li>
