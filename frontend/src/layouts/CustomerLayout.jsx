@@ -12,7 +12,15 @@ import { accountItems } from '../utils/accountItems.js';
 import { buildWhatsAppLink } from '../utils/whatsapp.js';
 
 const navClass = ({ isActive }) =>
-  `rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:text-text'}`;
+  `inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:text-text'}`;
+
+function NavIcon({ d }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+}
 
 export function CustomerLayout() {
   const { theme, toggleTheme } = useTheme();
@@ -53,15 +61,19 @@ export function CustomerLayout() {
             className={`${menuOpen ? 'flex' : 'hidden'} w-full flex-col items-start gap-2 md:flex md:w-auto md:flex-row md:items-center md:gap-4`}
           >
             <NavLink to="/" end className={navClass} onClick={closeMenu}>
+              <NavIcon d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z" />
               Beranda
             </NavLink>
             <NavLink to="/produk" className={navClass} onClick={closeMenu}>
+              <NavIcon d="M4 4h7v7H4ZM13 4h7v7h-7ZM4 13h7v7H4ZM13 13h7v7h-7Z" />
               Semua produk
             </NavLink>
             <NavLink to="/cek-transaksi" className={navClass} onClick={closeMenu}>
+              <NavIcon d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 5v4l3 2" />
               Cek transaksi
             </NavLink>
             <NavLink to="/bantuan" className={navClass} onClick={closeMenu}>
+              <NavIcon d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .900-1 1.700M12 17h.01" />
               Bantuan
             </NavLink>
             {user && <NotificationLink className={navClass} />}
@@ -86,8 +98,9 @@ export function CustomerLayout() {
                 <Link
                   to="/masuk"
                   onClick={closeMenu}
-                  className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+                  className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-accent-strong to-accent px-5 py-2 text-sm font-semibold text-on-accent shadow-md shadow-accent/30 hover:brightness-110"
                 >
+                  <NavIcon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0" />
                   Masuk / Daftar
                 </Link>
               </>

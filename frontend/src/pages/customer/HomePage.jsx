@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ContourBackground } from '../../components/ContourBackground.jsx';
+import { FloatingIcons, WaveBackdrop } from '../../components/Decor.jsx';
 import { ProductCard } from '../../components/ProductCard.jsx';
 import { api } from '../../services/api.js';
 
@@ -55,7 +55,8 @@ export function HomePage() {
 
   return (
     <>
-      <section className="relative overflow-hidden">
+      <section className="relative isolate overflow-hidden">
+        <WaveBackdrop />
         <div className="relative z-10 mx-auto max-w-6xl px-4 pb-48 pt-10 sm:pt-14 md:pb-72 md:pt-20">
           <p className="fade-up font-display text-sm font-bold uppercase tracking-widest text-accent">Many paths, one connection</p>
           <h1 style={{ animationDelay: '80ms' }} className="fade-up mt-3 max-w-3xl font-display text-4xl font-bold leading-[1.08] sm:text-5xl md:text-6xl lg:text-7xl">
@@ -94,22 +95,19 @@ export function HomePage() {
             </nav>
           )}
         </div>
-        <ContourBackground />
         {/* Maskot Sora. Filenya ada di frontend/public/maskot.png. Kalau tidak ada, gambar disembunyikan. */}
-        <div aria-hidden="true" className="pointer-events-none absolute bottom-24 right-6 z-10 hidden lg:block xl:right-16">
-          <div className="absolute inset-x-6 bottom-0 top-10 rounded-full bg-accent/15 blur-3xl" />
-          <img
-            src="/maskot.png"
-            alt=""
-            onError={(event) => {
-              event.currentTarget.style.display = 'none';
-            }}
-            className="float-slow relative h-[360px] w-auto xl:h-[420px]"
-          />
-        </div>
+        <FloatingIcons className="bottom-[5%] right-[37%] hidden h-[280px] w-[300px] xl:block" />
+        <img
+          src="/maskot.png"
+          alt=""
+          onError={(event) => {
+            event.currentTarget.style.display = 'none';
+          }}
+          className="float-slow pointer-events-none absolute -bottom-6 right-4 z-10 hidden h-[440px] w-auto lg:block xl:right-16 xl:h-[500px]"
+        />
       </section>
 
-      <section aria-label="Keunggulan" className="mx-auto -mt-6 max-w-6xl px-4 md:-mt-10">
+      <section aria-label="Keunggulan" className="relative z-10 mx-auto -mt-6 max-w-6xl px-4 md:-mt-10">
         <ul className="grid gap-3 md:grid-cols-3">
           {highlights.map((item) => (
             <li key={item.title} className="card-cut bg-surface p-5">
