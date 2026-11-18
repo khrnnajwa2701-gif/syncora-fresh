@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
 import { getErrorMessage } from '../../utils/apiError.js';
 import { PasswordInput } from '../../components/PasswordInput.jsx';
-import { FloatingIcons, Sparkle, WaveBackdrop } from '../../components/Decor.jsx';
+import { BottomWave, FloatingIcons, Sparkle, WaveBackdrop, fadeBottom } from '../../components/Decor.jsx';
 
 const inputClass =
   'w-full rounded-2xl border border-[#c3d5f7] bg-white/90 py-3.5 pl-12 pr-4 text-base text-[#0b2a6f] placeholder:text-[#7b8fb8] focus:border-[#2f6bff]';
@@ -69,7 +69,7 @@ export function LoginPage() {
   }
 
   return (
-    <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#eaf2ff] via-[#d6e5ff] to-[#b5cffd] text-[#0b2a6f] lg:min-h-[900px]">
+    <section className="relative isolate overflow-hidden bg-gradient-to-br from-[#eaf2ff] via-[#d6e5ff] to-[#b5cffd] text-[#0b2a6f] lg:min-h-[860px]">
       <WaveBackdrop />
 
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.15fr_0.85fr] lg:items-start lg:gap-8 lg:py-16">
@@ -153,11 +153,13 @@ export function LoginPage() {
       <img
         src="/maskot.png"
         alt=""
+        style={fadeBottom}
         onError={(event) => {
           event.currentTarget.style.display = 'none';
         }}
         className="float-slow pointer-events-none absolute -bottom-8 -left-6 hidden h-[420px] w-auto lg:block"
       />
+      <BottomWave />
     </section>
   );
 }

@@ -103,3 +103,19 @@ export function FloatingIcons({ className = '' }) {
     </div>
   );
 }
+
+// Pudar lembut di tepi bawah supaya bagian atas halaman menyatu dengan isi di bawahnya.
+export function BottomWave() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 -bottom-px z-20 h-14 bg-gradient-to-b from-transparent to-bg sm:h-20"
+    />
+  );
+}
+
+// Dipakai pada gambar maskot supaya bagian bawahnya memudar halus, bukan terpotong tegas.
+export const fadeBottom = {
+  WebkitMaskImage: 'linear-gradient(to bottom, #000 72%, transparent 100%)',
+  maskImage: 'linear-gradient(to bottom, #000 72%, transparent 100%)',
+};

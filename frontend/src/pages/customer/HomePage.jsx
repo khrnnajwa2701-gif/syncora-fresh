@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FloatingIcons, WaveBackdrop } from '../../components/Decor.jsx';
+import { BottomWave, FloatingIcons, WaveBackdrop, fadeBottom } from '../../components/Decor.jsx';
 import { ProductCard } from '../../components/ProductCard.jsx';
 import { api } from '../../services/api.js';
 
@@ -100,11 +100,13 @@ export function HomePage() {
         <img
           src="/maskot.png"
           alt=""
+          style={fadeBottom}
           onError={(event) => {
             event.currentTarget.style.display = 'none';
           }}
           className="float-slow pointer-events-none absolute -bottom-6 right-4 z-10 hidden h-[440px] w-auto lg:block xl:right-16 xl:h-[500px]"
         />
+        <BottomWave />
       </section>
 
       <section aria-label="Keunggulan" className="relative z-10 mx-auto -mt-6 max-w-6xl px-4 md:-mt-10">

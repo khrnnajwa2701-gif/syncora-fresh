@@ -35,6 +35,7 @@ export function CustomerLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
   const isStaff = Boolean(user && ['OWNER', 'ADMIN'].includes(user.role));
+  const isAuthPage = location.pathname === '/masuk';
   const maintenance = publicData?.settings['maintenance.enabled'] === true && !isStaff && location.pathname !== '/masuk';
 
   return (
@@ -125,7 +126,7 @@ export function CustomerLayout() {
           </>
         )}
       </main>
-      <footer className="mt-8 border-t border-line bg-surface/70">
+      <footer className={isAuthPage ? '' : 'mt-8 border-t border-line bg-surface/70'}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
           <p>{storeName}, toko produk digital.{contact ? ` Bantuan: ${contact}` : null}</p>
           <FooterPages />
