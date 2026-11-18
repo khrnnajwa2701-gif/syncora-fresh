@@ -45,7 +45,20 @@ import { SupportTicketDetailPage } from './pages/customer/SupportTicketDetailPag
 import { SupportTicketsPage } from './pages/customer/SupportTicketsPage.jsx';
 import { WishlistPage } from './pages/customer/WishlistPage.jsx';
 import { ContentPageView } from './pages/customer/ContentPageView.jsx';
+import { useAuth } from './hooks/useAuth.js';
 import { ProductDetailPage } from './pages/customer/ProductDetailPage.jsx';
+
+// Pembeli yang sudah login memakai kerangka akun (menu samping) di semua halaman toko.
+function SmartLayout() {
+  const { user } = useAuth();
+  return user ? <AccountLayout /> : <CustomerLayout />;
+}
+
+// Pembeli yang sudah login tidak perlu beranda publik: langsung ke dashboard.
+function HomeGate() {
+  const { user } = useAuth();
+  return user ? <Navigate to="/akun" replace /> : <HomePage />;
+}
 
 function App() {
   return (
@@ -86,8 +99,8 @@ function App() {
         <Route path="pesanan" element={<OrdersPage />} />
         <Route path="pesanan/:id" element={<OrderDetailPage />} />
       </Route>
-      <Route element={<CustomerLayout />}>
-        <Route index element={<HomePage />} />
+      <Route element={<SmartLayout />}>
+        <Route index element={<HomeGate />} />
         <Route path="cek-transaksi" element={<CheckTransactionPage />} />
         <Route path="bantuan" element={<FaqPage />} />
         <Route path="bantuan/tiket" element={<RequireAuth><SupportTicketsPage /></RequireAuth>} />

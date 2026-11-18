@@ -13,6 +13,8 @@ const icons = {
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 12l2-1-2-4-2 .5-1.5-1L15 4H9l-.5 2.5-1.5 1L5 7l-2 4 2 1v2l-2 1 2 4 2-.5 1.5 1L9 20h6l.5-2.5 1.5-1 2 .5 2-4-2-1Z',
   store: 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 4 0',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM21 21l-5-5',
+  shield: 'M12 3 4 6v5c0 5 3.4 9 8 10 4.6-1 8-5 8-10V6Z',
 };
 
 function Icon({ name, className = 'h-5 w-5' }) {
@@ -27,6 +29,7 @@ const items = [
   { to: '/akun', label: 'Dashboard', icon: 'home', end: true },
   { to: '/produk', label: 'Top Up', icon: 'grid' },
   { to: '/pesanan', label: 'Riwayat Transaksi', icon: 'list' },
+  { to: '/cek-transaksi', label: 'Cek Transaksi', icon: 'search' },
   { to: '/saldo', label: 'Saldo', icon: 'wallet' },
   { to: '/notifikasi', label: 'Notifikasi', icon: 'bell' },
   { to: '/bantuan', label: 'Bantuan', icon: 'help' },
@@ -42,7 +45,10 @@ export function AccountLayout() {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
-  const isDashboard = useLocation().pathname === '/akun';
+  const { pathname } = useLocation();
+  const isStaff = Boolean(user && ['OWNER', 'ADMIN'].includes(user.role));
+  // Halaman akun dibungkus kartu. Halaman toko (produk, bantuan, dll.) memakai tata letaknya sendiri.
+  const framed = ['/pesanan', '/saldo', '/notifikasi', '/profil'].some((base) => pathname === base || pathname.startsWith(`${base}/`));
   const close = () => setOpen(false);
 
   const sidebar = (
@@ -60,10 +66,16 @@ export function AccountLayout() {
         ))}
         <NavLink to="/" end onClick={close} className={itemClass}>
           <Icon name="store" />
-          Kembali ke toko
+          Beranda
         </NavLink>
+        {isStaff && (
+          <NavLink to="/admin" onClick={close} className={itemClass}>
+            <Icon name="shield" />
+            Panel admin
+          </NavLink>
+        )}
       </nav>
-      <div className="relative mt-auto hidden overflow-hidden rounded-3xl bg-gradient-to-br from-surface-2 to-accent/30 p-4 pt-5 text-center shadow-md lg:block">
+      <div className="relative mt-auto hidden overflow-hidden rounded-3xl bg-surface-2 p-4 pt-5 text-center lg:block">
         <p className="text-sm font-bold text-accent">Semangat topupnya!</p>
         <img
           src="/maskot.png"
@@ -71,7 +83,7 @@ export function AccountLayout() {
           onError={(event) => {
             event.currentTarget.style.display = 'none';
           }}
-          className="mx-auto mt-2 h-28 w-auto drop-shadow-[0_8px_12px_rgba(29,78,216,0.3)]"
+          className="mx-auto mt-2 h-28 w-auto "
         />
       </div>
     </div>
@@ -80,22 +92,21 @@ export function AccountLayout() {
   return (
     <div className="relative isolate flex min-h-screen">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-accent/25 blur-3xl" />
-        <div className="absolute -bottom-32 left-1/3 h-96 w-[32rem] rounded-full bg-accent-strong/20 blur-3xl" />
-        <div className="absolute -bottom-24 -right-16 h-80 w-80 rounded-full bg-accent/20 blur-3xl" />
+        <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-accent/10 blur-3xl" />
+        <div className="absolute -bottom-32 left-1/3 h-96 w-[32rem] rounded-full bg-accent-strong/8 blur-3xl" />
       </div>
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-gradient-to-b from-surface via-surface to-surface-2/80 backdrop-blur lg:block">{sidebar}</aside>
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-line bg-surface lg:block">{sidebar}</aside>
 
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Tutup menu" onClick={close} className="absolute inset-0 bg-black/40" />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-gradient-to-b from-surface to-surface-2 shadow-2xl">{sidebar}</aside>
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85%] bg-surface shadow-2xl">{sidebar}</aside>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 px-3 pt-3 sm:px-5">
-          <div className="flex items-center gap-3 rounded-2xl border border-line bg-gradient-to-r from-surface/95 to-surface-2/70 px-4 py-2.5 shadow-[0_10px_30px_-14px_rgba(29,78,216,0.4)] backdrop-blur">
+          <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2.5 shadow-sm">
             <button
               type="button"
               aria-label="Buka menu"
@@ -126,13 +137,13 @@ export function AccountLayout() {
           </div>
         </header>
         <main className="flex-1 pb-10">
-          {isDashboard ? (
+          {!framed ? (
             <Outlet />
           ) : (
             <div className="mx-auto max-w-3xl px-3 pt-6 sm:px-5">
               <div
-                style={{ boxShadow: '0 22px 44px -22px rgba(29, 78, 216, 0.55), 0 4px 12px -4px rgba(29, 78, 216, 0.18)' }}
-                className="card-cut bg-gradient-to-br from-surface via-surface to-surface-2/70"
+                style={{ boxShadow: '0 8px 24px -14px rgba(29, 78, 216, 0.25)' }}
+                className="card-cut bg-surface"
               >
                 <Outlet />
               </div>
