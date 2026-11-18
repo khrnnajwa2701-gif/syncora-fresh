@@ -94,9 +94,6 @@ export function FloatingIcons({ className = '' }) {
           />
         </div>
       ))}
-      <span className="absolute left-[8%] top-[26%] flex h-12 w-14 items-center justify-center rounded-2xl rounded-bl-sm bg-white/90 text-[#2f6bff] shadow-lg float-slow" style={{ animationDelay: '0.9s' }}>
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">{glyphs.heart}</svg>
-      </span>
       <Sparkle className="absolute left-[2%] top-[18%] h-6 w-6 text-white" />
       <Sparkle className="absolute left-[68%] top-[40%] h-8 w-8 text-[#2f6bff]" />
       <Sparkle className="absolute left-[40%] top-[90%] h-5 w-5 text-white" />
