@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './components/RequireAuth.jsx';
 import { RequirePermission } from './components/RequirePermission.jsx';
 import { RequireStaff } from './components/RequireStaff.jsx';
+import { AccountLayout } from './layouts/AccountLayout.jsx';
 import { AdminLayout } from './layouts/AdminLayout.jsx';
 import { CustomerLayout } from './layouts/CustomerLayout.jsx';
 import { ActivityLogPage } from './pages/admin/ActivityLogPage.jsx';
@@ -24,7 +25,7 @@ import { AdminContentPagesPage } from './pages/admin/AdminContentPagesPage.jsx';
 import { AdminBannersPage } from './pages/admin/AdminBannersPage.jsx';
 import { AdminSupportTicketDetailPage } from './pages/admin/AdminSupportTicketDetailPage.jsx';
 import { AdminSupportTicketsPage } from './pages/admin/AdminSupportTicketsPage.jsx';
-import { BuyerDashboardPage } from './pages/customer/BuyerDashboardPage.jsx';
+import { AccountDashboardPage } from './pages/customer/AccountDashboardPage.jsx';
 import { CatalogPage } from './pages/customer/CatalogPage.jsx';
 import { CheckTransactionPage } from './pages/customer/CheckTransactionPage.jsx';
 import { HomePage } from './pages/customer/HomePage.jsx';
@@ -77,16 +78,18 @@ function App() {
         <Route path="pengguna" element={<RequirePermission permission="user.read"><UsersPage /></RequirePermission>} />
         <Route path="log" element={<RequirePermission permission="activity_log.read"><ActivityLogPage /></RequirePermission>} />
       </Route>
+      <Route element={<RequireAuth><AccountLayout /></RequireAuth>}>
+        <Route path="akun" element={<AccountDashboardPage />} />
+        <Route path="profil" element={<ProfilePage />} />
+        <Route path="notifikasi" element={<NotificationsPage />} />
+        <Route path="saldo" element={<WalletPage />} />
+        <Route path="pesanan" element={<OrdersPage />} />
+        <Route path="pesanan/:id" element={<OrderDetailPage />} />
+      </Route>
       <Route element={<CustomerLayout />}>
         <Route index element={<HomePage />} />
-        <Route path="akun" element={<RequireAuth><BuyerDashboardPage /></RequireAuth>} />
-        <Route path="profil" element={<RequireAuth><ProfilePage /></RequireAuth>} />
         <Route path="cek-transaksi" element={<CheckTransactionPage />} />
         <Route path="bantuan" element={<FaqPage />} />
-        <Route path="notifikasi" element={<RequireAuth><NotificationsPage /></RequireAuth>} />
-        <Route path="saldo" element={<RequireAuth><WalletPage /></RequireAuth>} />
-        <Route path="pesanan" element={<RequireAuth><OrdersPage /></RequireAuth>} />
-        <Route path="pesanan/:id" element={<RequireAuth><OrderDetailPage /></RequireAuth>} />
         <Route path="bantuan/tiket" element={<RequireAuth><SupportTicketsPage /></RequireAuth>} />
         <Route path="bantuan/tiket/baru" element={<RequireAuth><NewSupportTicketPage /></RequireAuth>} />
         <Route path="bantuan/tiket/:id" element={<RequireAuth><SupportTicketDetailPage /></RequireAuth>} />

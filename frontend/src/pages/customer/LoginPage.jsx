@@ -50,7 +50,7 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (status === 'ready' && user) {
-    return <Navigate to={isStaff(user) ? '/admin' : '/'} replace />;
+    return <Navigate to={isStaff(user) ? '/admin' : '/akun'} replace />;
   }
 
   async function handleSubmit(event) {
@@ -61,7 +61,7 @@ export function LoginPage() {
     try {
       const loggedIn = await login({ email: form.get('email'), password: form.get('password') });
       const target = location.state?.from;
-      navigate(target ?? (isStaff(loggedIn) ? '/admin' : '/'), { replace: true });
+      navigate(target ?? (isStaff(loggedIn) ? '/admin' : '/akun'), { replace: true });
     } catch (requestError) {
       setError(getErrorMessage(requestError));
       setSubmitting(false);
