@@ -34,6 +34,14 @@ export const settings = {
     webhookSecret: required('DIGIFLAZZ_WEBHOOK_SECRET'),
     lowBalance: Number(process.env.DIGIFLAZZ_LOW_BALANCE ?? 100000),
   },
+  melo: {
+    mode: process.env.MELO_MODE ?? 'mock',
+    baseUrl: process.env.MELO_BASE_URL ?? 'https://api.melostore.id/api/v1/h2h',
+    apiKey: process.env.MELO_API_KEY,
+    secretKey: process.env.MELO_SECRET_KEY,
+    webhookSecret: process.env.MELO_WEBHOOK_SECRET,
+    lowBalance: Number(process.env.MELO_LOW_BALANCE ?? 100000),
+  },
   npay: {
     mode: process.env.NPAY_MODE ?? 'mock',
     baseUrl: process.env.NPAY_BASE_URL ?? 'https://npay.nidalop.my.id',
@@ -66,6 +74,18 @@ if (settings.digiflazz.mode !== 'mock' && (!settings.digiflazz.username || !sett
 }
 if (settings.isProduction && settings.digiflazz.mode === 'mock') {
   throw new Error('Mode mock Digiflazz tidak boleh dipakai di production');
+}
+
+// Melo bersifat tambahan. Mode mock tetap diizinkan: pesanan hanya dikirim lewat Melo
+// jika modenya live, atau jika pembayaran juga bukan sungguhan (lihat fulfillment.service.js).
+if (!['mock', 'sandbox', 'live'].includes(settings.melo.mode)) {
+  throw new Error('MELO_MODE harus mock, sandbox, atau live');
+}
+if (
+  settings.melo.mode !== 'mock' &&
+  (!settings.melo.apiKey || !settings.melo.secretKey || !settings.melo.webhookSecret)
+) {
+  throw new Error('MELO_API_KEY, MELO_SECRET_KEY, dan MELO_WEBHOOK_SECRET wajib diisi');
 }
 
 

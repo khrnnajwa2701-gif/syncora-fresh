@@ -3,17 +3,26 @@ import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { settings } from '../config/settings.js';
 import { digiflazz } from '../integrations/digiflazz.js';
+import { melo } from '../integrations/melo.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
 import { AppError } from '../utils/AppError.js';
 import { audit } from '../utils/audit.js';
 import { idParamSchema } from '../validators/category.validator.js';
 
-const PROVIDER_CODE = 'DIGIFLAZZ';
+const DEFAULT_PROVIDER = 'DIGIFLAZZ';
 const PRICE_CACHE_MS = 5 * 60 * 1000;
-let priceCache = { at: 0, items: null };
+const priceCaches = new Map();
+
+const PROVIDERS = {
+  DIGIFLAZZ: { name: 'Digiflazz', adapter: digiflazz, config: settings.digiflazz },
+  MELO: { name: 'Melo H2H', adapter: melo, config: settings.melo },
+};
+const providerCodeSchema = z.enum(['DIGIFLAZZ', 'MELO']).default(DEFAULT_PROVIDER);
+const providerQuerySchema = z.object({ provider: providerCodeSchema });
 
 const skuSchema = z.strictObject({
   sku: z.string().trim().regex(/^[A-Za-z0-9_-]{1,100}$/, 'SKU tidak valid').nullable(),
+  provider: providerCodeSchema,
 });
 const fulfillmentSchema = z.strictObject({ fulfillmentType: z.enum(['AUTOMATIC', 'MANUAL']) });
 
@@ -23,10 +32,20 @@ providerRouter.use(authenticate, requirePermission('provider.settings'));
 
 providerRouter.put('/variants/:id/sku', async (req, res) => {
   const { id } = idParamSchema.parse(req.params);
-  const { sku } = skuSchema.parse(req.body);
-  const provider = await prisma.provider.findUniqueOrThrow({ where: { code: PROVIDER_CODE } });
+  const { sku, provider: providerCode } = skuSchema.parse(req.body);
+  const provider = await prisma.provider.upsert({
+    where: { code: providerCode },
+    update: {},
+    create: { code: providerCode, name: PROVIDERS[providerCode].name },
+  });
   const variant = await prisma.productVariant.findUnique({ where: { id } });
   if (!variant) throw new AppError(404, 'Variant tidak ditemukan');
+
+  // Satu nominal hanya boleh punya satu provider, supaya cek ulang tidak pernah salah alamat.
+  if (sku) {
+    const other = await prisma.providerProduct.findFirst({ where: { variantId: id, providerId: { not: provider.id } } });
+    if (other) throw new AppError(409, 'Nominal ini sudah dipetakan ke provider lain. Hapus pemetaan itu dulu.');
+  }
 
   try {
     if (sku) {
@@ -42,8 +61,9 @@ providerRouter.put('/variants/:id/sku', async (req, res) => {
     if (error.code === 'P2002') throw new AppError(409, 'SKU ini sudah dipakai variant lain');
     throw error;
   }
-  await audit(req, 'provider.sku.update', 'variant', id, { sku });
-  res.json({ variantId: id, sku });
+  const extra = providerCode === DEFAULT_PROVIDER ? {} : { provider: providerCode };
+  await audit(req, 'provider.sku.update', 'variant', id, { sku, ...extra });
+  res.json({ variantId: id, sku, ...extra });
 });
 
 providerRouter.patch('/products/:id/fulfillment', async (req, res) => {
@@ -54,7 +74,7 @@ providerRouter.patch('/products/:id/fulfillment', async (req, res) => {
     include: {
       variants: {
         where: { isActive: true },
-        include: { providerProducts: { where: { isActive: true, provider: { code: PROVIDER_CODE } } } },
+        include: { providerProducts: { where: { isActive: true, provider: { isActive: true } } } },
       },
     },
   });
@@ -62,7 +82,7 @@ providerRouter.patch('/products/:id/fulfillment', async (req, res) => {
 
   if (fulfillmentType === 'AUTOMATIC') {
     const incomplete = product.variants.length === 0 || product.variants.some((variant) => variant.providerProducts.length === 0);
-    if (incomplete) throw new AppError(400, 'Semua nominal aktif harus punya SKU Digiflazz');
+    if (incomplete) throw new AppError(400, 'Semua nominal aktif harus punya SKU provider');
   }
 
   await prisma.product.update({ where: { id }, data: { fulfillmentType } });
@@ -71,9 +91,12 @@ providerRouter.patch('/products/:id/fulfillment', async (req, res) => {
 });
 
 providerRouter.get('/prices', async (req, res) => {
-  if (!priceCache.items || Date.now() - priceCache.at > PRICE_CACHE_MS) {
+  const { provider: providerCode } = providerQuerySchema.parse(req.query);
+  let priceCache = priceCaches.get(providerCode);
+  if (!priceCache || Date.now() - priceCache.at > PRICE_CACHE_MS) {
     try {
-      priceCache = { at: Date.now(), items: await digiflazz.priceList() };
+      priceCache = { at: Date.now(), items: await PROVIDERS[providerCode].adapter.priceList() };
+      priceCaches.set(providerCode, priceCache);
     } catch (error) {
       console.error('Gagal mengambil daftar harga:', error.message);
       throw new AppError(503, 'Daftar harga sedang tidak tersedia. Coba lagi beberapa saat lagi.');
@@ -81,7 +104,7 @@ providerRouter.get('/prices', async (req, res) => {
   }
   const bySku = new Map(priceCache.items.map((item) => [item.sku, item]));
   const mappings = await prisma.providerProduct.findMany({
-    where: { provider: { code: PROVIDER_CODE } },
+    where: { provider: { code: providerCode } },
     include: { variant: { include: { product: { select: { name: true } } } } },
   });
 
@@ -112,13 +135,15 @@ const logListSchema = z.object({
 });
 
 providerRouter.get('/balance', async (req, res) => {
-  const base = { mode: settings.digiflazz.mode, lowThreshold: settings.digiflazz.lowBalance, checkedAt: new Date() };
+  const { provider: providerCode } = providerQuerySchema.parse(req.query);
+  const { name, adapter, config } = PROVIDERS[providerCode];
+  const base = { mode: config.mode, lowThreshold: config.lowBalance, checkedAt: new Date() };
   try {
-    const balance = await digiflazz.balance();
+    const balance = await adapter.balance();
     res.json({ ...base, ok: true, balance, low: balance < base.lowThreshold });
   } catch (error) {
-    console.error('Gagal mengecek saldo Digiflazz:', error.message);
-    res.json({ ...base, ok: false, balance: null, low: false, error: 'Saldo Digiflazz tidak dapat diperiksa saat ini.' });
+    console.error(`Gagal mengecek saldo ${name}:`, error.message);
+    res.json({ ...base, ok: false, balance: null, low: false, error: `Saldo ${name} tidak dapat diperiksa saat ini.` });
   }
 });
 
