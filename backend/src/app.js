@@ -26,6 +26,7 @@ import { adminContentPageRouter, contentPageRouter } from './routes/contentPage.
 import { adminBannerRouter, bannerRouter } from './routes/banner.routes.js';
 import { adminCategoryRouter, publicCategoryRouter } from './routes/category.routes.js';
 import { adminProductRouter, publicProductRouter } from './routes/product.routes.js';
+import { homeRouter } from './routes/home.routes.js';
 
 export const app = express();
 
@@ -50,6 +51,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/public', publicRouter);
+app.use('/api/home', homeRouter);
 app.use('/api/admin/settings', adminSettingsRouter);
 app.use('/api/categories', publicCategoryRouter);
 app.use('/api/admin/categories', adminCategoryRouter);

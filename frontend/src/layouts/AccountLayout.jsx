@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useApiData } from '../hooks/useApiData.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTheme } from '../hooks/useTheme.js';
 
@@ -43,6 +44,12 @@ const itemClass = ({ isActive }) =>
 
 export function AccountLayout() {
   const { user, logout } = useAuth();
+  // Denyut tiap 2 menit supaya server tahu pengguna ini sedang online.
+  const ping = useApiData('/home/ping');
+  useEffect(() => {
+    const timer = setInterval(() => ping.reload?.(), 120000);
+    return () => clearInterval(timer);
+  }, [ping.reload]);
   const { theme, toggleTheme } = useTheme();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
