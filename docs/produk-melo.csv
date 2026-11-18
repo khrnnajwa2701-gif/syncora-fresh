@@ -1,4 +1,8 @@
 kategori;produk;nominal;modal;jual;sku;isian
 Mobile Legends;Mobile Legends;5 Diamonds;1636;2500;mlid5d-s1;userId+zoneId
-Mobile Legends;Mobile Legends;28 Diamonds;8657;10000;mlid28d-s1;userId+zoneId
-Mobile Legends;Mobile Legends;59 Diamonds;17616;20000;mlid59d-s1;userId+zoneId
+Mobile Legends;Mobile Legends;28 Diamonds;8657;10400;mlid28d-s1;userId+zoneId
+Mobile Legends;Mobile Legends;59 Diamonds;17616;21200;mlid59d-s1;userId+zoneId
+Pulsa;Pulsa Telkomsel;Pulsa 5.000;5986;6500;tselp5ka-s12;phone
+Pulsa;Pulsa Telkomsel;Pulsa 10.000;10974;11500;tselp10ka-s12;phone
+Pulsa;Pulsa Telkomsel;Pulsa 50.000;50419;51300;tselp50ka-s12;phone
+Pulsa;Pulsa Telkomsel;Pulsa 100.000;98314;99400;tselp100ka-s12;phone
