@@ -119,23 +119,27 @@ const real = {
     throw new Error(`Melo belum dapat memproses (HTTP ${status})`);
   },
 
-  async priceList() {
+  // Katalog lengkap apa adanya dari Melo (semua field). Batas halaman bisa dinaikkan untuk skrip baca-saja.
+  async catalog({ maxPages = MAX_PRICE_PAGES } = {}) {
     const items = [];
     let cursor = null;
-    for (let page = 0; page < MAX_PRICE_PAGES; page += 1) {
+    for (let page = 0; page < maxPages; page += 1) {
       const query = new URLSearchParams({ limit: '500' });
       if (cursor) query.set('cursor', cursor);
       const { status, body } = await request('GET', `/pricelists?${query}`);
       if (status !== 200 || !body?.success || !Array.isArray(body.data)) {
         throw new Error(`Daftar harga Melo tidak tersedia (HTTP ${status})`);
       }
-      for (const item of body.data) {
-        items.push({ sku: item.sku_code, name: item.name, price: item.price, available: item.status === 'active' });
-      }
+      items.push(...body.data);
       cursor = body.meta?.pagination?.next_cursor;
       if (!body.meta?.pagination?.has_more || !cursor) return items;
     }
     throw new Error('Daftar harga Melo terlalu panjang');
+  },
+
+  async priceList() {
+    const items = await this.catalog();
+    return items.map((item) => ({ sku: item.sku_code, name: item.name, price: item.price, available: item.status === 'active' }));
   },
 
   async balance() {

@@ -75,3 +75,16 @@ node --env-file=.env scripts/import-products.js ../docs/produk-saya.csv --provid
 ```
 
 Kolom `sku` diisi `sku_code` dari katalog **reguler** Melo (bukan Smart). Produk tetap MANUAL sampai kamu menyalakan otomatis.
+
+## Mencari produk di katalog Melo
+
+Katalog Melo sangat besar (puluhan ribu produk). Skrip ini hanya membaca, tidak membeli apa pun:
+
+```
+node --env-file=.env scripts/melo-catalog.js --prefix=mlid
+node --env-file=.env scripts/melo-catalog.js diamonds --prefix=ff --limit=50
+```
+
+- Bawaan hanya menampilkan produk berstatus aktif. Tambahkan `--all` untuk ikut menampilkan yang stok habis.
+- Perlu `MELO_MODE=sandbox` atau `live` (kunci Melo dipakai). Skrip menolak jalan saat `mock`.
+- Daftar harga di API admin (`?provider=MELO`) masih dibatasi 20 halaman (10.000 produk), jadi untuk katalog penuh gunakan skrip ini.
