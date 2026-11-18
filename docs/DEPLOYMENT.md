@@ -41,18 +41,23 @@ Migrasi memakai `syncora_owner`. Aplikasi berjalan memakai `syncora_app`.
     DIGIFLAZZ_USERNAME=...
     DIGIFLAZZ_API_KEY=...
     DIGIFLAZZ_WEBHOOK_SECRET=...
+    APP_URL=https://domain-anda.com
     EMAIL_MODE=live
     RESEND_API_KEY=...
-    EMAIL_FROM=...
-    APP_URL=https://domain-anda.com
+    EMAIL_FROM="SYNCORA <noreply@domain-anda.com>"
+    GLOBAL_RATE_LIMIT_PER_MINUTE=600
 
 Buat `JWT_SECRET` baru, jangan memakai nilai dari laptop. File `.env` hanya boleh dibaca oleh pengguna yang menjalankan aplikasi.
 
-Mode `live` memproses uang sungguhan, jadi uji dulu dengan server staging sesuai bagian 8. Server menolak menyala kalau hanya salah satu dari NPay dan Digiflazz yang memakai `live`.
+Keterangan variabel tambahan:
 
-Di production, server menolak menyala kalau email belum `live`. Isi `RESEND_API_KEY` dan `EMAIL_FROM` dari akun Resend, dan `APP_URL` dengan alamat situs.
+- `EMAIL_MODE=live`, `RESEND_API_KEY`, dan `EMAIL_FROM`: di production server menolak menyala kalau email belum `live`. `RESEND_API_KEY` wajib terisi, dan domain pengirim di `EMAIL_FROM` perlu sudah terdaftar di Resend.
+- `APP_URL`: alamat situs yang dipakai untuk tautan di email. Kalau kosong, dipakai nilai `CORS_ORIGIN`.
+- `TRUST_PROXY=1` harus benar kalau backend ada di belakang Nginx. Kalau salah (misalnya 0), semua pengguna terlihat memakai IP Nginx, sehingga batas percobaan login dan batas permintaan per IP mengenai semua orang sekaligus.
+- `ORDER_RATE_LIMIT_PER_MINUTE`: batas pembuatan pesanan per IP per menit. Kalau tidak diisi, dipakai 30. Jangan dinaikkan di production kecuali ada alasan. Nilai besar hanya untuk `backend/.env.test`, karena suite tes membuat puluhan pesanan dari satu alamat dalam satu menit.
+- `GLOBAL_RATE_LIMIT_PER_MINUTE`: batas permintaan per IP per menit untuk seluruh `/api` (webhook dan `/api/health` tidak ikut dibatasi). Kalau tidak diisi, production memakai 600. Isi `0` untuk menonaktifkan. Pantau setelah live, lalu sesuaikan kalau pengguna sah ikut terkena batas.
 
-Di belakang Nginx, `TRUST_PROXY=1` wajib. Tanpa itu semua pengunjung terlihat berasal dari satu IP, sehingga batas permintaan per IP (600 per menit) mengenai semuanya sekaligus.
+Mode `live` memproses uang sungguhan, jadi uji dulu dengan server staging sesuai bagian 8. Server menolak kombinasi yang berbahaya: pembayaran NPay `live` dengan pengiriman simulasi, atau provider `live` dengan pembayaran simulasi. Untuk memakai Melo saja (Digiflazz dimatikan dengan `DIGIFLAZZ_MODE=off`), lihat `docs/PROVIDER_MELO.md`.
 
 ## 4. Pasang aplikasi
 
@@ -91,6 +96,11 @@ Jalankan satu proses saja, karena batas percobaan login, batas permintaan per IP
       root /var/www/syncora;
       client_max_body_size 3m;
 
+      add_header X-Content-Type-Options "nosniff" always;
+      add_header X-Frame-Options "DENY" always;
+      add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+      add_header Strict-Transport-Security "max-age=31536000" always;
+
       location /api/ {
         proxy_pass http://127.0.0.1:4000;
         proxy_set_header Host $host;
@@ -108,7 +118,11 @@ Jalankan satu proses saja, karena batas percobaan login, batas permintaan per IP
 
 Alihkan HTTP ke HTTPS. Backend tidak boleh bisa diakses langsung dari internet.
 
-`client_max_body_size 3m` diperlukan karena batas bawaan Nginx (1 MB) menolak unggahan 2 MB. Header keamanan di atas hanya untuk file frontend, sedangkan API sudah diberi header oleh `helmet`. Tambahkan `Strict-Transport-Security` setelah HTTPS terbukti stabil, dan uji `Content-Security-Policy` dengan frontend sebelum dipakai.
+Catatan:
+
+- `client_max_body_size 3m` diperlukan karena bawaan Nginx hanya 1 MB, sedangkan lampiran bantuan boleh sampai 2 MB. Tanpa ini unggahan ditolak Nginx dengan error 413.
+- Header `Strict-Transport-Security` membuat browser selalu memakai HTTPS. Aktifkan setelah HTTPS terbukti berjalan baik.
+- Header di atas melengkapi header dari backend (helmet), yang hanya berlaku untuk `/api`. Content-Security-Policy untuk halaman frontend belum disertakan, karena perlu diuji dulu terhadap hasil build.
 
 ## 7. Webhook
 

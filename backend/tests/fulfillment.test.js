@@ -302,6 +302,18 @@ test('batas transaksi tidak dianggap gagal', async () => {
   assert.equal(updated.items[0].fulfillmentStatus, 'PROCESSING');
 });
 
+test('status tak dikenal tidak dianggap gagal dan tidak memicu refund', async () => {
+  const before = Number(await balance());
+  const order = await createPaidOrder(SUCCESS_NO);
+  digiflazzMock.setResult(order.items[0].fulfillmentReference, { status: 'Tidak dikenal', rc: '77', message: 'Respons aneh' });
+  await fulfillOrder(order.id);
+
+  const updated = await readOrder(order);
+  assert.equal(updated.items[0].fulfillmentStatus, 'PROCESSING');
+  assert.equal(updated.orderStatus, 'PROCESSING');
+  assert.equal(Number(await balance()), before);
+});
+
 test('produk manual tidak dikirim ke provider dan bisa diselesaikan admin', async () => {
   const order = await createPaidOrder(SUCCESS_NO, {
     targetProduct: manualProduct,

@@ -177,6 +177,20 @@ test('refund mengirim notifikasi ke pembeli', async () => {
   assert.ok(list.body.notifications.some((item) => item.message.includes(order.orderNumber)));
 });
 
+test('laba kotor dihitung tanpa selisih pecahan desimal', async () => {
+  const order = await createOrder(otherBuyer);
+  const createdAt = new Date('2001-02-03T04:05:06.000Z');
+  await prisma.order.update({ where: { id: order.id }, data: { createdAt, totalAmount: '0.30' } });
+  await prisma.orderItem.updateMany({ where: { orderId: order.id }, data: { unitCost: '0.10' } });
+
+  const query = '?from=2001-02-03T00:00:00.000Z&to=2001-02-04T00:00:00.000Z';
+  const result = await request('GET', `/api/admin/reports/sales${query}`, { user: owner });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.report.revenue, 0.3);
+  assert.equal(result.body.report.cost, 0.1);
+  assert.equal(result.body.report.grossProfit, 0.2);
+});
+
 test('laporan menghitung penjualan berhasil dan mengikuti izin', async () => {
   const path = '/api/admin/reports/sales';
   assert.equal((await request('GET', path, { user: buyer })).status, 403);

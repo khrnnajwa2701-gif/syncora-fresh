@@ -12,8 +12,7 @@ function Sales() {
   const rows = [
     ['Pesanan berhasil', report.successfulOrders],
     ['Pendapatan', formatRupiah(report.revenue)],
-    ['Modal', formatRupiah(report.cost)],
-    ['Laba kotor', formatRupiah(report.grossProfit)],
+    ...(report.cost === undefined ? [] : [['Modal', formatRupiah(report.cost)], ['Laba kotor', formatRupiah(report.grossProfit)]]),
     ['Potongan voucher', formatRupiah(report.discounts)],
     ['Deposit masuk', formatRupiah(report.deposits)],
     ['Refund', formatRupiah(report.refunds)],

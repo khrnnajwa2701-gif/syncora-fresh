@@ -84,7 +84,7 @@ function ProductForm({ categories, onSubmit }) {
   );
 }
 
-function VariantForm({ variant, submitLabel, onSubmit }) {
+function VariantForm({ variant, submitLabel, onSubmit, showCost }) {
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(event) {
@@ -92,11 +92,9 @@ function VariantForm({ variant, submitLabel, onSubmit }) {
     const formElement = event.currentTarget;
     const form = new FormData(formElement);
     setSaving(true);
-    const saved = await onSubmit({
-      name: form.get('name'),
-      costPrice: form.get('costPrice'),
-      sellingPrice: form.get('sellingPrice'),
-    });
+    const data = { name: form.get('name'), sellingPrice: form.get('sellingPrice') };
+    if (showCost) data.costPrice = form.get('costPrice');
+    const saved = await onSubmit(data);
     if (saved && !variant) formElement.reset();
     setSaving(false);
   }
@@ -107,10 +105,12 @@ function VariantForm({ variant, submitLabel, onSubmit }) {
         Nominal
         <input name="name" defaultValue={variant?.name} required maxLength={150} className={inputClass} />
       </label>
-      <label className="w-32 text-sm font-medium">
-        Harga modal
-        <input name="costPrice" inputMode="decimal" defaultValue={variant?.costPrice} required pattern="\d{1,12}(\.\d{1,2})?" className={inputClass} />
-      </label>
+      {showCost && (
+        <label className="w-32 text-sm font-medium">
+          Harga modal
+          <input name="costPrice" inputMode="decimal" defaultValue={variant?.costPrice} required pattern="\d{1,12}(\.\d{1,2})?" className={inputClass} />
+        </label>
+      )}
       <label className="w-32 text-sm font-medium">
         Harga jual
         <input name="sellingPrice" inputMode="decimal" defaultValue={variant?.sellingPrice} required pattern="\d{1,12}(\.\d{1,2})?" className={inputClass} />
@@ -144,6 +144,7 @@ function SkuForm({ variant, run }) {
 
 function ProductItem({ product, can, run }) {
   const base = `/admin/products/${product.id}`;
+  const canSeeCost = can('cost.read');
 
   return (
     <li className="py-5">
@@ -199,10 +200,11 @@ function ProductItem({ product, can, run }) {
               <VariantForm
                 variant={variant}
                 submitLabel="Simpan"
+                showCost={canSeeCost}
                 onSubmit={(data) => run(() => api.patch(`${base}/variants/${variant.id}`, data))}
               />
             ) : (
-              <p className="text-sm">{variant.name}: modal {formatRupiah(variant.costPrice)}, jual {formatRupiah(variant.sellingPrice)}</p>
+              <p className="text-sm">{variant.name}: {canSeeCost && <>modal {formatRupiah(variant.costPrice)}, </>}jual {formatRupiah(variant.sellingPrice)}</p>
             )}
             {can('provider.settings') && <SkuForm variant={variant} run={run} />}
             <div className="mt-2 flex flex-wrap gap-2">
@@ -244,9 +246,9 @@ function ProductItem({ product, can, run }) {
             </div>
           </div>
         ))}
-        {can('product.update') && (
+        {can('product.update') && canSeeCost && (
           <div className="rounded border border-dashed border-line p-3">
-            <VariantForm submitLabel="Tambah nominal" onSubmit={(data) => run(() => api.post(`${base}/variants`, data))} />
+            <VariantForm showCost submitLabel="Tambah nominal" onSubmit={(data) => run(() => api.post(`${base}/variants`, data))} />
           </div>
         )}
       </div>

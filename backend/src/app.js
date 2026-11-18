@@ -5,6 +5,7 @@ import cookieParser from 'cookie-parser';
 import { settings } from './config/settings.js';
 import { openapi } from './docs/openapi.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { createGlobalRateLimit } from './middleware/globalRateLimit.js';
 import { maintenanceGuard } from './middleware/maintenance.js';
 import { createApiLimiter } from './middleware/rateLimit.js';
 import { adminRouter } from './routes/admin.routes.js';
@@ -33,6 +34,9 @@ app.set('trust proxy', settings.trustProxy);
 app.use(helmet());
 app.use(cors({ origin: settings.corsOrigin, credentials: true }));
 app.use('/api/webhooks', webhookRouter);
+if (settings.globalRateLimitPerMinute > 0) {
+  app.use('/api', createGlobalRateLimit(settings.globalRateLimitPerMinute));
+}
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 app.use('/api', createApiLimiter());

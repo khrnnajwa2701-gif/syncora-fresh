@@ -13,7 +13,7 @@ const permissions = [
   'product.read', 'product.create', 'product.update', 'product.delete', 'category.manage',
   'order.read', 'order.update', 'transaction.read',
   'deposit.read', 'deposit.approve', 'wallet.adjust', 'refund.process',
-  'voucher.manage', 'review.manage', 'report.read', 'activity_log.read',
+  'voucher.manage', 'review.manage', 'report.read', 'cost.read', 'activity_log.read',
   'payment.settings', 'provider.settings', 'system.settings', 'permission.manage',
   'support.read', 'support.reply', 'support.assign', 'support.update_status',
   'support.internal_note', 'support.manage_categories',

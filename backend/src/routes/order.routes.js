@@ -18,7 +18,8 @@ import {
 
 const createLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 30,
+  // Bisa dinaikkan lewat ORDER_RATE_LIMIT_PER_MINUTE (dipakai tes). Tanpa isian tetap 30.
+  limit: Number(process.env.ORDER_RATE_LIMIT_PER_MINUTE) > 0 ? Number(process.env.ORDER_RATE_LIMIT_PER_MINUTE) : 30,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
   message: { message: 'Terlalu banyak permintaan. Coba lagi nanti.' },

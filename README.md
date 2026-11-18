@@ -41,7 +41,15 @@ Akun OWNER dibuat dari folder `backend` dan hanya bisa dibuat sekali:
 
     node --env-file=.env scripts/create-owner.js
 
-Tes otomatis memakai database `syncora_v2_test` dan file `backend/.env.test`:
+## Tes otomatis
+
+Tes memakai database `syncora_v2_test` dan file `backend/.env.test` (semua mode mock). Tes menolak berjalan kalau nama database tidak berakhiran `_test`.
+
+Database test harus sudah dibuat dan dimigrasi. Dari folder `backend`, isi role dan izin di database test (cukup sekali, atau lagi setelah database test dibuat ulang):
+
+    node --env-file=.env.test prisma/seed.js
+
+Lalu jalankan tes:
 
     npm test
 

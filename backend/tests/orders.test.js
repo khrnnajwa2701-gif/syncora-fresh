@@ -130,6 +130,24 @@ test('permintaan yang diulang tidak membuat pesanan ganda', async () => {
   assert.equal(second.body.order.id, first.body.order.id);
 });
 
+test('Idempotency-Key yang sama dengan isi berbeda ditolak', async () => {
+  const key = randomUUID();
+  const first = await placeOrder(validBody(), buyer, key);
+  assert.equal(first.status, 201);
+
+  const otherDestination = validBody();
+  otherDestination.items[0].destination.zoneId = '1111';
+  assert.equal((await placeOrder(otherDestination, buyer, key)).status, 422);
+  assert.equal((await placeOrder({ ...validBody(), paymentMethod: 'WALLET' }, buyer, key)).status, 422);
+  assert.equal((await placeOrder({ ...validBody(), voucherCode: 'TIDAKADA-123' }, buyer, key)).status, 422);
+
+  const reordered = validBody();
+  reordered.items[0].destination = { zoneId: '6789', userId: '12345' };
+  const replay = await placeOrder(reordered, buyer, key);
+  assert.equal(replay.status, 200);
+  assert.equal(replay.body.order.id, first.body.order.id);
+});
+
 test('permintaan bersamaan hanya membuat satu pesanan', async () => {
   const key = randomUUID();
   const results = await Promise.all(Array.from({ length: 5 }, () => placeOrder(validBody(), buyer, key)));
