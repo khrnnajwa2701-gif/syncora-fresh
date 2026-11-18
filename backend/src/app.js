@@ -7,7 +7,6 @@ import { openapi } from './docs/openapi.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { createGlobalRateLimit } from './middleware/globalRateLimit.js';
 import { maintenanceGuard } from './middleware/maintenance.js';
-import { createApiLimiter } from './middleware/rateLimit.js';
 import { adminRouter } from './routes/admin.routes.js';
 import { adminPaymentRouter } from './routes/payment.routes.js';
 import { authRouter } from './routes/auth.routes.js';
@@ -39,7 +38,6 @@ if (settings.globalRateLimitPerMinute > 0) {
 }
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
-app.use('/api', createApiLimiter());
 app.use('/api', maintenanceGuard);
 
 app.get('/api/health', (req, res) => {
