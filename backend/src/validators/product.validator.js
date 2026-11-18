@@ -2,10 +2,21 @@ import { z } from 'zod';
 
 const price = z.string().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Format harga tidak valid');
 
+const inputOption = z.strictObject({
+  value: z.string().regex(/^[A-Za-z0-9_.-]{1,40}$/, 'Nilai pilihan hanya huruf, angka, titik, strip, dan garis bawah'),
+  label: z.string().trim().min(1).max(50),
+});
+
 const inputField = z.strictObject({
   key: z.enum(['userId', 'zoneId', 'phone', 'destination', 'voucherCode']),
   label: z.string().trim().min(1).max(50),
   required: z.boolean(),
+  options: z
+    .array(inputOption)
+    .min(2)
+    .max(20)
+    .refine((list) => new Set(list.map((option) => option.value)).size === list.length, 'Ada pilihan yang dobel')
+    .optional(),
 });
 
 const productFields = {

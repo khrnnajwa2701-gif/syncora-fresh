@@ -20,6 +20,8 @@ const INPUT_FIELDS = {
   vouchercode: { key: 'voucherCode', label: 'Kode Voucher' },
 };
 
+const OPTION_VALUE = /^[A-Za-z0-9_.-]{1,40}$/;
+
 const COLUMN_ALIASES = {
   kategori: 'kategori',
   produk: 'produk',
@@ -91,14 +93,63 @@ export function parseCsv(text) {
   return { delimiter, records };
 }
 
-function parseInputFields(text) {
+// Memecah teks isian pada tanda + yang berada di luar kurung siku, supaya pilihan seperti [a|b] tetap utuh.
+function splitFields(text) {
+  const parts = [];
+  let current = '';
+  let depth = 0;
+  for (const char of text) {
+    if (char === '[') depth += 1;
+    else if (char === ']') depth = Math.max(0, depth - 1);
+    if (char === '+' && depth === 0) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  parts.push(current);
+  return parts;
+}
+
+// Pilihan ditulis dipisah |, tiap pilihan "nilai" atau "nilai=tulisan yang dilihat pembeli".
+function parseOptions(text) {
+  const options = [];
+  for (const raw of text.split('|').map((item) => item.trim()).filter(Boolean)) {
+    const eq = raw.indexOf('=');
+    const value = (eq === -1 ? raw : raw.slice(0, eq)).trim();
+    const label = (eq === -1 ? raw : raw.slice(eq + 1)).trim();
+    if (!OPTION_VALUE.test(value)) return { problem: `pilihan tidak valid: "${value}" (huruf, angka, titik, strip, garis bawah)` };
+    if (!label || label.length > 50) return { problem: `tulisan pilihan "${value}" harus 1 sampai 50 karakter` };
+    if (options.some((item) => item.value === value)) return { problem: `pilihan dobel: ${value}` };
+    options.push({ value, label });
+  }
+  if (options.length < 2 || options.length > 20) return { problem: 'pilihan harus 2 sampai 20' };
+  return { options };
+}
+
+// Contoh isian: userId+zoneId  atau  userId+zoneId[Asia|Europe|TW_HK_MO=TW/HK/MO] (zoneId jadi dropdown "Server").
+export function parseInputFields(text) {
   if (!text) return { fields: [] };
   const fields = [];
-  for (const part of text.split('+').map((item) => item.trim()).filter(Boolean)) {
-    const field = INPUT_FIELDS[part.toLowerCase()];
-    if (!field) return { problem: `isian tidak dikenal: "${part}" (boleh: userId, zoneId, phone, destination, voucherCode)` };
+  for (const part of splitFields(text).map((item) => item.trim()).filter(Boolean)) {
+    const match = /^([^[\]]+?)(?:\[(.*)\])?$/.exec(part);
+    if (!match) return { problem: `isian tidak valid: "${part}"` };
+    const field = INPUT_FIELDS[match[1].trim().toLowerCase()];
+    if (!field) return { problem: `isian tidak dikenal: "${match[1].trim()}" (boleh: userId, zoneId, phone, destination, voucherCode)` };
     if (fields.some((item) => item.key === field.key)) return { problem: `isian dobel: ${field.key}` };
-    fields.push({ key: field.key, label: field.label, required: true });
+    let options;
+    if (match[2] !== undefined) {
+      const parsed = parseOptions(match[2]);
+      if (parsed.problem) return { problem: parsed.problem };
+      options = parsed.options;
+    }
+    fields.push({
+      key: field.key,
+      label: options && field.key === 'zoneId' ? 'Server' : field.label,
+      required: true,
+      ...(options ? { options } : {}),
+    });
   }
   return { fields };
 }
@@ -163,7 +214,7 @@ function summarize(plan, errors, skipped) {
   };
 }
 
-const keyOf = (fields) => fields.map((field) => field.key).join('+');
+const keyOf = (fields) => fields.map((field) => field.key + (field.options ? `[${field.options.map((option) => option.value).join('|')}]` : '')).join('+');
 
 // Menyusun rencana impor dari isi CSV dan keadaan database saat ini. Tidak menulis apa pun.
 export function buildPlan(text, snapshot) {

@@ -25,7 +25,7 @@ function PurchaseForm({ product }) {
     const form = new FormData(event.currentTarget);
     const destination = {};
     product.inputFields.forEach((field) => {
-      const value = form.get(field.key).trim();
+      const value = (form.get(field.key) ?? '').trim();
       if (value) destination[field.key] = value;
     });
     idempotencyKey.current ??= crypto.randomUUID();
@@ -88,19 +88,36 @@ function PurchaseForm({ product }) {
         <fieldset className="mt-6">
           <legend className="font-display text-xl font-bold">Data tujuan</legend>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {product.inputFields.map((field) => (
-              <label key={field.key} className="text-sm font-medium">
-                {field.label}
-                <input
-                  name={field.key}
-                  required={field.required}
-                  maxLength={60}
-                  autoComplete="off"
-                  inputMode={inputModes[field.key]}
-                  className="mt-1 w-full rounded border border-line bg-surface px-3 py-2.5 text-text"
-                />
-              </label>
-            ))}
+            {product.inputFields.map((field) =>
+              field.options?.length ? (
+                <label key={field.key} className="text-sm font-medium">
+                  {field.label}
+                  <select
+                    name={field.key}
+                    required={field.required}
+                    defaultValue=""
+                    className="mt-1 w-full rounded border border-line bg-surface px-3 py-2.5 text-text"
+                  >
+                    <option value="">Pilih {field.label.toLowerCase()}</option>
+                    {field.options.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <label key={field.key} className="text-sm font-medium">
+                  {field.label}
+                  <input
+                    name={field.key}
+                    required={field.required}
+                    maxLength={60}
+                    autoComplete="off"
+                    inputMode={inputModes[field.key]}
+                    className="mt-1 w-full rounded border border-line bg-surface px-3 py-2.5 text-text"
+                  />
+                </label>
+              ),
+            )}
           </div>
         </fieldset>
       )}

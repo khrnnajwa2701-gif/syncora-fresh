@@ -17,6 +17,18 @@ const inputOptions = [
   { key: 'voucherCode', label: 'Kode voucher' },
 ];
 
+// "Asia, Europe, TW_HK_MO=TW/HK/MO" menjadi daftar pilihan. Tanpa tanda =, nilai dan tulisannya sama.
+function parseZoneOptions(text) {
+  return text
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const eq = item.indexOf('=');
+      return eq === -1 ? { value: item, label: item } : { value: item.slice(0, eq).trim(), label: item.slice(eq + 1).trim() };
+    });
+}
+
 function ProductForm({ categories, onSubmit }) {
   const [saving, setSaving] = useState(false);
 
@@ -26,13 +38,18 @@ function ProductForm({ categories, onSubmit }) {
     const form = new FormData(formElement);
     const description = form.get('description').trim();
     const imageUrl = form.get('imageUrl').trim();
+    const zoneOptions = parseZoneOptions(form.get('zoneOptions'));
     setSaving(true);
     const created = await onSubmit({
       categoryId: form.get('categoryId'),
       name: form.get('name'),
       inputFields: inputOptions
         .filter((option) => form.get(option.key))
-        .map((option) => ({ key: option.key, label: option.label, required: true })),
+        .map((option) =>
+          option.key === 'zoneId' && zoneOptions.length > 0
+            ? { key: option.key, label: 'Server', required: true, options: zoneOptions }
+            : { key: option.key, label: option.label, required: true },
+        ),
       ...(description ? { description } : {}),
       ...(imageUrl ? { imageUrl } : {}),
     });
@@ -76,6 +93,10 @@ function ProductForm({ categories, onSubmit }) {
           ))}
         </div>
       </fieldset>
+      <label className="mt-3 block text-sm font-medium">
+        Pilihan server (tidak wajib, dipakai jika Zone ID dicentang)
+        <input name="zoneOptions" maxLength={600} placeholder="Asia, Europe, America, TW_HK_MO=TW/HK/MO" className={inputClass} />
+      </label>
       <button type="submit" disabled={saving || categories.length === 0} className={`${primaryClass} mt-3`}>
         {saving ? 'Menambah...' : 'Tambah produk'}
       </button>
