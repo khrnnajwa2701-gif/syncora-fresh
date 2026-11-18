@@ -261,7 +261,7 @@ export function buildPlan(text, snapshot) {
 
     if (row.sku) {
       if (!snapshot.providerId) {
-        fail(line, `penyedia ${PROVIDER_CODE} belum ada di database, jalankan seed`);
+        fail(line, `penyedia ${snapshot.providerCode ?? PROVIDER_CODE} belum ada di database, jalankan seed`);
         continue;
       }
       if (snapshot.usedSkus.has(row.sku)) {
@@ -312,14 +312,15 @@ export function buildPlan(text, snapshot) {
   return { errors, plan, summary: summarize(plan, errors, skipped) };
 }
 
-export async function loadSnapshot(db = prisma) {
+export async function loadSnapshot(db = prisma, providerCode = PROVIDER_CODE) {
   const [categories, products, skus, provider] = await Promise.all([
     db.category.findMany({ select: { id: true, slug: true } }),
     db.product.findMany({ select: { id: true, slug: true, categoryId: true, variants: { select: { name: true } } } }),
-    db.providerProduct.findMany({ where: { provider: { code: PROVIDER_CODE } }, select: { providerSku: true } }),
-    db.provider.findUnique({ where: { code: PROVIDER_CODE }, select: { id: true } }),
+    db.providerProduct.findMany({ where: { provider: { code: providerCode } }, select: { providerSku: true } }),
+    db.provider.findUnique({ where: { code: providerCode }, select: { id: true } }),
   ]);
   return {
+    providerCode,
     providerId: provider?.id ?? null,
     categoriesBySlug: new Map(categories.map((category) => [category.slug, { id: category.id }])),
     productsBySlug: new Map(

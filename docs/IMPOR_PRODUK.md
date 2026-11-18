@@ -16,10 +16,11 @@ Buka `docs/contoh-produk.csv` di Excel atau Google Sheets, ganti isinya, lalu si
 | `nominal` | Nama nominal, misalnya `86 Diamonds` | ya |
 | `modal` | Harga modal. Angka saja, tanpa titik ribuan (`19000` atau `19000.50`) | ya |
 | `jual` | Harga jual. Aturan sama, dan tidak boleh di bawah modal | ya |
-| `sku` | Kode SKU Digiflazz untuk nominal ini. Boleh kosong | tidak |
+| `sku` | Kode SKU provider untuk nominal ini (Digiflazz, atau Melo dengan `--provider MELO`). Boleh kosong | tidak |
 | `isian` | Data yang diminta dari pembeli, dipisah `+`. Pilihan: `userId`, `zoneId`, `phone`, `destination`, `voucherCode` | ya untuk produk baru |
 
-Kode SKU diambil dari akun Digiflazz kamu sendiri. Contoh di file hanya contoh.
+Kode SKU diambil dari akun provider kamu sendiri. Contoh di file hanya contoh.
+SKU yang sama boleh dipakai di provider berbeda, tetapi tidak dua kali di provider yang sama.
 
 ## 2. Pratinjau (tidak menyimpan apa pun)
 
@@ -40,6 +41,7 @@ node --env-file=.env scripts/import-products.js ../docs/produk-saya.csv --apply
 - Semua atau tidak sama sekali: kalau ada satu baris salah, tidak ada yang tersimpan.
 - Yang sudah ada (produk dan nominal yang sama) **dilewati**, harganya tidak diubah.
 - Yang baru langsung **aktif**. Tambahkan `--draft` supaya semuanya nonaktif dulu.
+- Tambahkan `--provider MELO` kalau kolom `sku` berisi kode SKU Melo (bawaan: Digiflazz).
 - Semua produk baru berstatus **MANUAL**. Pengiriman otomatis dinyalakan per produk lewat menu Digiflazz
   di panel, setelah SKU-nya kamu uji.
 - Hasilnya tercatat di log aktivitas (`product.import`).

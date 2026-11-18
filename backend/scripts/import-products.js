@@ -2,18 +2,18 @@
 //   node --env-file=.env scripts/import-products.js produk.csv            (pratinjau saja)
 //   node --env-file=.env scripts/import-products.js produk.csv --apply    (simpan)
 // Tambahkan --draft supaya semua yang baru disimpan nonaktif dulu.
-// Skrip ini tidak menghubungi Digiflazz dan tidak menyalakan pengiriman otomatis.
+// Tambahkan --provider MELO kalau kolom sku berisi kode SKU Melo (bawaan: DIGIFLAZZ).
+// Skrip ini tidak menghubungi provider mana pun dan tidak menyalakan pengiriman otomatis.
 import { readFile } from 'node:fs/promises';
 import { prisma } from '../src/config/database.js';
 import { applyPlan, buildPlan, loadSnapshot } from '../src/services/productImport.service.js';
+import { DEFAULT_IMPORT_PROVIDER, IMPORT_PROVIDERS, parseArgs } from './import-args.js';
 
 const MAX_ERRORS_SHOWN = 50;
 
-const args = process.argv.slice(2);
-const file = args.find((arg) => !arg.startsWith('--'));
-const apply = args.includes('--apply');
-const draft = args.includes('--draft');
-const unknown = args.filter((arg) => arg.startsWith('--') && !['--apply', '--draft'].includes(arg));
+const { file, apply, draft, providerCode, unknown } = parseArgs(process.argv.slice(2));
+const providerName = IMPORT_PROVIDERS[providerCode];
+const customProvider = providerCode !== DEFAULT_IMPORT_PROVIDER;
 
 function printSummary(summary) {
   console.log(`Kategori baru       : ${summary.categories}`);
@@ -25,14 +25,21 @@ function printSummary(summary) {
 
 async function main() {
   if (!file || unknown.length > 0) {
-    console.error('Cara pakai: node --env-file=.env scripts/import-products.js <file.csv> [--apply] [--draft]');
+    console.error('Cara pakai: node --env-file=.env scripts/import-products.js <file.csv> [--apply] [--draft] [--provider DIGIFLAZZ|MELO]');
     process.exitCode = 2;
     return;
   }
   const text = await readFile(file, 'utf8');
-  const { errors, plan, summary } = buildPlan(text, await loadSnapshot());
+  // Baris provider belum tentu ada untuk provider selain Digiflazz. Dibuat hanya saat --apply.
+  if (apply && customProvider) {
+    await prisma.provider.upsert({ where: { code: providerCode }, update: {}, create: { code: providerCode, name: providerName } });
+  }
+  const snapshot = await loadSnapshot(prisma, providerCode);
+  if (customProvider && !snapshot.providerId) snapshot.providerId = 'akan-dibuat';
+  const { errors, plan, summary } = buildPlan(text, snapshot);
 
   console.log(apply ? 'IMPOR PRODUK' : 'IMPOR PRODUK (PRATINJAU, belum ada yang disimpan)');
+  if (customProvider) console.log(`Provider SKU        : ${providerName}`);
   printSummary(summary);
 
   if (errors.length > 0) {
@@ -59,7 +66,11 @@ async function main() {
   const result = await applyPlan(plan, { activate: !draft });
   console.log(`\nTersimpan: ${result.categories} kategori, ${result.products} produk, ${result.variants} variant.`);
   console.log(draft ? 'Semuanya NONAKTIF (draft). Aktifkan lewat panel admin.' : 'Semuanya AKTIF.');
-  console.log('Pengiriman produk baru masih MANUAL. Nyalakan otomatis per produk lewat menu Digiflazz setelah SKU diuji.');
+  console.log(
+    customProvider
+      ? 'Pengiriman produk baru masih MANUAL. Nyalakan otomatis per produk setelah SKU diuji di sandbox.'
+      : 'Pengiriman produk baru masih MANUAL. Nyalakan otomatis per produk lewat menu Digiflazz setelah SKU diuji.',
+  );
 }
 
 try {

@@ -255,3 +255,45 @@ test('opsi yang tidak dikenal atau tanpa file ditolak', async () => {
   assert.equal(result.status, 2);
   assert.match(`${result.stdout}${result.stderr}`, /Cara pakai/);
 });
+
+test('--provider MELO memetakan SKU ke Melo, bukan Digiflazz', async () => {
+  const csv = [HEADER, 'Imp Test Game;Imp Test FF;5 Diamonds;748;1000;imp-test-melo-1;userId'].join('\n');
+  const preview = await runImport(csv, '--provider', 'MELO');
+  assert.equal(preview.status, 0, preview.out);
+  assert.ok(preview.out.includes('Melo H2H'));
+  assert.equal(await prisma.providerProduct.count({ where: { providerSku: 'imp-test-melo-1' } }), 0);
+
+  const result = await runImport(csv, '--provider=melo', '--apply');
+  assert.equal(result.status, 0, result.out);
+  const saved = await prisma.providerProduct.findMany({
+    where: { providerSku: 'imp-test-melo-1' },
+    include: { provider: true },
+  });
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].provider.code, 'MELO');
+  const product = await prisma.product.findUniqueOrThrow({ where: { slug: 'imp-test-ff' } });
+  assert.equal(product.fulfillmentType, 'MANUAL');
+  assert.equal(result.out.includes('748'), false);
+});
+
+test('SKU yang sama boleh ada di dua provider berbeda, tidak di provider yang sama', async () => {
+  const digi = [HEADER, 'Imp Test Game;Imp Test Dua;Paket A;100;150;imp-test-sama;userId'].join('\n');
+  const melo = [HEADER, 'Imp Test Game;Imp Test Tiga;Paket B;100;150;imp-test-sama;userId'].join('\n');
+  assert.equal((await runImport(digi, '--apply')).status, 0);
+  assert.equal((await runImport(melo, '--provider', 'MELO', '--apply')).status, 0);
+  assert.equal(await prisma.providerProduct.count({ where: { providerSku: 'imp-test-sama' } }), 2);
+
+  const again = [HEADER, 'Imp Test Game;Imp Test Empat;Paket C;100;150;imp-test-sama;userId'].join('\n');
+  const rejected = await runImport(again, '--provider', 'MELO', '--apply');
+  assert.equal(rejected.status, 1);
+  assert.ok(rejected.out.includes('sku sudah dipakai'));
+});
+
+test('provider yang tidak dikenal ditolak', async () => {
+  const csv = [HEADER, 'Imp Test Game;Imp Test Lima;Paket D;100;150;;userId'].join('\n');
+  for (const flags of [['--provider', 'ABC'], ['--provider'], ['--provider=']]) {
+    const result = await runImport(csv, ...flags, '--apply');
+    assert.equal(result.status, 2, flags.join(' '));
+  }
+  assert.equal(await prisma.product.count({ where: { slug: 'imp-test-lima' } }), 0);
+});

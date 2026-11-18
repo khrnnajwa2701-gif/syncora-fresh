@@ -39,7 +39,7 @@ function meloUsable() {
 const PROVIDERS = {
   DIGIFLAZZ: {
     label: 'Digiflazz',
-    usable: () => true,
+    usable: () => settings.digiflazz.mode !== 'off',
     topup: (item, sku) =>
       digiflazz.topup({
         sku,
@@ -263,6 +263,8 @@ export async function processFulfillmentQueue() {
 }
 
 function isValidSignature(rawBody, signature) {
+  // Digiflazz dimatikan (DIGIFLAZZ_MODE=off) atau secret kosong: tidak ada tanda tangan yang sah.
+  if (!settings.digiflazz.webhookSecret) return false;
   if (typeof signature !== 'string' || !/^sha1=[a-f0-9]{40}$/i.test(signature)) return false;
   const expected = createHmac('sha1', settings.digiflazz.webhookSecret).update(rawBody).digest();
   return timingSafeEqual(expected, Buffer.from(signature.slice(5), 'hex'));

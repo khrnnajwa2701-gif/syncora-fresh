@@ -7,6 +7,8 @@ function required(name) {
 }
 
 const nodeEnv = process.env.NODE_ENV ?? 'development';
+// 'off' = Digiflazz tidak dipakai sama sekali (misalnya hanya memakai Melo).
+const digiflazzMode = process.env.DIGIFLAZZ_MODE ?? 'mock';
 
 export const settings = {
   appName: 'SYNCORA',
@@ -27,11 +29,11 @@ export const settings = {
     from: process.env.EMAIL_FROM ?? 'SYNCORA <noreply@syncora.web.id>',
   },
   digiflazz: {
-    mode: process.env.DIGIFLAZZ_MODE ?? 'mock',
+    mode: digiflazzMode,
     baseUrl: process.env.DIGIFLAZZ_BASE_URL ?? 'https://api.digiflazz.com',
     username: process.env.DIGIFLAZZ_USERNAME,
     apiKey: process.env.DIGIFLAZZ_API_KEY,
-    webhookSecret: required('DIGIFLAZZ_WEBHOOK_SECRET'),
+    webhookSecret: digiflazzMode === 'off' ? process.env.DIGIFLAZZ_WEBHOOK_SECRET : required('DIGIFLAZZ_WEBHOOK_SECRET'),
     lowBalance: Number(process.env.DIGIFLAZZ_LOW_BALANCE ?? 100000),
   },
   melo: {
@@ -66,14 +68,14 @@ if (settings.isProduction && settings.npay.mode === 'mock') {
   throw new Error('Mode mock NPay tidak boleh dipakai di production');
 }
 
-if (!['mock', 'testing', 'live'].includes(settings.digiflazz.mode)) {
-  throw new Error('DIGIFLAZZ_MODE harus mock, testing, atau live');
+if (!['mock', 'testing', 'live', 'off'].includes(settings.digiflazz.mode)) {
+  throw new Error('DIGIFLAZZ_MODE harus mock, testing, live, atau off');
 }
-if (settings.digiflazz.mode !== 'mock' && (!settings.digiflazz.username || !settings.digiflazz.apiKey)) {
+if (!['mock', 'off'].includes(settings.digiflazz.mode) && (!settings.digiflazz.username || !settings.digiflazz.apiKey)) {
   throw new Error('DIGIFLAZZ_USERNAME dan DIGIFLAZZ_API_KEY wajib diisi');
 }
 if (settings.isProduction && settings.digiflazz.mode === 'mock') {
-  throw new Error('Mode mock Digiflazz tidak boleh dipakai di production');
+  throw new Error('Mode mock Digiflazz tidak boleh dipakai di production (pakai DIGIFLAZZ_MODE=off kalau tidak dipakai)');
 }
 
 // Melo bersifat tambahan. Mode mock tetap diizinkan: pesanan hanya dikirim lewat Melo
@@ -89,14 +91,24 @@ if (
 }
 
 
-if (settings.npay.mode === 'live' && settings.digiflazz.mode !== 'live') {
-  throw new Error('NPAY_MODE=live wajib memakai DIGIFLAZZ_MODE=live, supaya pembayaran sungguhan tidak mendapat pengiriman simulasi');
+if (settings.npay.mode === 'live' && !['live', 'off'].includes(settings.digiflazz.mode)) {
+  throw new Error('NPAY_MODE=live wajib memakai DIGIFLAZZ_MODE=live (atau off jika tidak dipakai), supaya pembayaran sungguhan tidak mendapat pengiriman simulasi');
 }
 if (settings.digiflazz.mode === 'live' && settings.npay.mode !== 'live') {
   throw new Error('DIGIFLAZZ_MODE=live wajib memakai NPAY_MODE=live, supaya pembayaran simulasi tidak memicu pengiriman sungguhan');
 }
-if (settings.isProduction && settings.digiflazz.mode !== 'live') {
-  throw new Error('Production wajib memakai DIGIFLAZZ_MODE=live');
+if (settings.isProduction && !['live', 'off'].includes(settings.digiflazz.mode)) {
+  throw new Error('Production wajib memakai DIGIFLAZZ_MODE=live (atau off jika tidak dipakai)');
+}
+
+// Melo: sama seperti Digiflazz, mode live hanya boleh bersama pembayaran sungguhan.
+// Mode mock/sandbox Melo di server dengan pembayaran sungguhan tidak pernah menerima pesanan
+// (lihat fulfillment.service.js), jadi tidak berbahaya.
+if (settings.melo.mode === 'live' && settings.npay.mode !== 'live') {
+  throw new Error('MELO_MODE=live wajib memakai NPAY_MODE=live, supaya pembayaran simulasi tidak memicu pengiriman sungguhan');
+}
+if (settings.isProduction && settings.melo.mode === 'sandbox') {
+  throw new Error('MELO_MODE=sandbox tidak boleh dipakai di production (pakai live, atau mock jika Melo tidak dipakai)');
 }
 
 if (!['mock', 'live'].includes(settings.email.mode)) {

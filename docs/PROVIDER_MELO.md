@@ -49,4 +49,29 @@ Callback dengan tanda tangan salah ditolak (401). Event tindakan (mis. 2FA) dan 
 - Verifikasi 2FA dari pembeli (pesanan seperti itu jatuh ke manual setelah 24 jam).
 - Data tambahan (`additional_data`) selain ID dan zona. Produk yang memerlukannya akan ditolak Melo dan masuk manual.
 - Smart Order dan bulk order.
-- Memilih provider dari tampilan admin. Saat ini hanya lewat API; impor CSV masih memetakan ke Digiflazz.
+- Memilih provider dari tampilan admin. Saat ini lewat API atau impor CSV (`--provider MELO`).
+- Tampilan daftar harga dan saldo di panel admin masih Digiflazz saja. Untuk Melo gunakan `?provider=MELO` pada API.
+
+## Memakai Melo saja (tanpa Digiflazz)
+
+Isi `backend/.env`:
+
+```
+DIGIFLAZZ_MODE=off
+MELO_MODE=live
+```
+
+- `DIGIFLAZZ_MODE=off`: Digiflazz tidak dipakai. Kunci dan secret Digiflazz tidak wajib diisi.
+- `MELO_MODE=live` wajib bersama `NPAY_MODE=live` (pembayaran simulasi tidak boleh memicu pengiriman sungguhan).
+- Di production, mode provider yang dipakai harus `live`. `DIGIFLAZZ_MODE=mock` dan `MELO_MODE=sandbox` ditolak di production.
+- Toko tanpa provider sama sekali (semua produk MANUAL) juga boleh: `DIGIFLAZZ_MODE=off` dan `MELO_MODE=mock`.
+  Pesanan otomatis tidak akan dikirim ke provider mana pun, melainkan masuk tinjauan manual.
+
+## Mengisi produk dari CSV untuk Melo
+
+```
+node --env-file=.env scripts/import-products.js ../docs/produk-saya.csv --provider MELO
+node --env-file=.env scripts/import-products.js ../docs/produk-saya.csv --provider MELO --apply
+```
+
+Kolom `sku` diisi `sku_code` dari katalog **reguler** Melo (bukan Smart). Produk tetap MANUAL sampai kamu menyalakan otomatis.

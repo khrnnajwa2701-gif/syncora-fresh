@@ -436,3 +436,34 @@ test('kode galat panjang dari Melo tetap tercatat: FAILED, refund sekali, rc mua
   assert.ok(logs.length >= 1);
   assert.ok(logs.every((log) => (log.rc ?? '').length <= 10));
 });
+
+test('Digiflazz dimatikan (off): pesanan Digiflazz masuk manual, tidak dikirim', async () => {
+  const previous = settings.digiflazz.mode;
+  settings.digiflazz.mode = 'off';
+  let order;
+  try {
+    order = await createPaidOrder({ phone: SUCCESS_ID }, { targetVariant: digiVariant });
+    await fulfillOrder(order.id);
+  } finally {
+    settings.digiflazz.mode = previous;
+  }
+  assert.equal(digiflazzMock.calls.length, 0);
+  const updated = await readOrder(order);
+  assert.equal(updated.items[0].fulfillmentStatus, 'MANUAL_REQUIRED');
+  assert.equal(updated.items[0].providerCode, null);
+});
+
+test('webhook Digiflazz tanpa secret di server ditolak, bukan error server', async () => {
+  const previous = settings.digiflazz.webhookSecret;
+  settings.digiflazz.webhookSecret = undefined;
+  try {
+    const response = await fetch(`${baseUrl}/api/webhooks/digiflazz`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Hub-Signature': `sha1=${'0'.repeat(40)}` },
+      body: JSON.stringify({ data: { ref_id: 'x' } }),
+    });
+    assert.equal(response.status, 401);
+  } finally {
+    settings.digiflazz.webhookSecret = previous;
+  }
+});
