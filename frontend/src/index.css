@@ -1,32 +1,39 @@
 @import "tailwindcss";
 
 :root,
-html[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #06182b;
-  --surface: #0c2540;
-  --surface-2: #123255;
-  --line: #1d4a6e;
-  --text: #e6f6fb;
-  --muted: #8fb2c4;
-  --accent: #2fe6de;
-  --accent-strong: #16a6b8;
-  --on-accent: #03202b;
-  --glow: rgba(47, 230, 222, 0.45);
-}
-
 html[data-theme="light"] {
   color-scheme: light;
-  --bg: #eff9fb;
+  --bg: #eaf2ff;
   --surface: #ffffff;
-  --surface-2: #ddf1f5;
-  --line: #b5d8e0;
-  --text: #08283d;
-  --muted: #44667a;
-  --accent: #007c89;
-  --accent-strong: #0a9ead;
+  --surface-2: #dce9ff;
+  --line: #bcd0f3;
+  --text: #0b2a6f;
+  --muted: #4a639c;
+  --accent: #1d4ed8;
+  --accent-strong: #2f6bff;
   --on-accent: #ffffff;
-  --glow: rgba(0, 124, 137, 0.25);
+  --glow: rgba(29, 78, 216, 0.3);
+  --page-bg: radial-gradient(circle at 92% 0%, rgba(47, 107, 255, 0.32), transparent 42%),
+    radial-gradient(circle at 0% 100%, rgba(47, 107, 255, 0.22), transparent 48%),
+    linear-gradient(160deg, #eef5ff 0%, #d9e8ff 55%, #bfd6ff 100%);
+  --card-shadow: 0 10px 28px -14px rgba(29, 78, 216, 0.35);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #07142e;
+  --surface: #0d2147;
+  --surface-2: #14316a;
+  --line: #25458a;
+  --text: #e8f0ff;
+  --muted: #96aedb;
+  --accent: #6aa0ff;
+  --accent-strong: #4a86ff;
+  --on-accent: #04163a;
+  --glow: rgba(106, 160, 255, 0.4);
+  --page-bg: radial-gradient(circle at 92% 0%, rgba(74, 134, 255, 0.22), transparent 42%),
+    linear-gradient(160deg, #061330 0%, #0a1d44 100%);
+  --card-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.6);
 }
 
 @theme inline {
@@ -39,15 +46,22 @@ html[data-theme="light"] {
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
   --color-on-accent: var(--on-accent);
-  --font-display: "Chakra Petch", sans-serif;
+  --font-display: "Plus Jakarta Sans", sans-serif;
   --font-body: "Plus Jakarta Sans", sans-serif;
 }
 
 body {
   margin: 0;
   background: var(--bg);
+  background-image: var(--page-bg);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-body);
+}
+
+/* Sudut membulat untuk kolom, tombol, dan kartu di seluruh toko. */
+.rounded {
+  border-radius: 0.75rem;
 }
 
 :focus-visible {
@@ -56,7 +70,9 @@ body {
 }
 
 .card-cut {
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  border-radius: 1.1rem;
+  overflow: hidden;
+  box-shadow: var(--card-shadow);
 }
 
 .card-glow {
@@ -95,5 +111,59 @@ body {
 
   .card-glow {
     transition: none;
+  }
+}
+
+/* Gerakan halus. Dimatikan otomatis untuk pengunjung yang memilih gerakan dikurangi. */
+.card-glow .card-cut {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.card-glow:hover .card-cut,
+.card-glow:focus-visible .card-cut {
+  transform: translateY(-4px);
+}
+
+.bg-accent {
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.bg-accent:hover {
+  transform: translateY(-1px);
+}
+
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.float-slow {
+  animation: float-slow 6s ease-in-out infinite;
+}
+
+.fade-up {
+  animation: fade-up 600ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-slow,
+  .fade-up {
+    animation: none;
+  }
+
+  .card-glow .card-cut,
+  .bg-accent {
+    transition: none;
+  }
+
+  .card-glow:hover .card-cut,
+  .card-glow:focus-visible .card-cut,
+  .bg-accent:hover {
+    transform: none;
   }
 }

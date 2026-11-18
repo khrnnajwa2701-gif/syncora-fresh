@@ -12,7 +12,7 @@ import { accountItems } from '../utils/accountItems.js';
 import { buildWhatsAppLink } from '../utils/whatsapp.js';
 
 const navClass = ({ isActive }) =>
-  `px-1 py-2 text-sm font-medium ${isActive ? 'text-accent' : 'text-muted hover:text-text'}`;
+  `rounded-full px-3 py-1.5 text-sm font-semibold ${isActive ? 'bg-accent/10 text-accent' : 'text-muted hover:text-text'}`;
 
 export function CustomerLayout() {
   const { theme, toggleTheme } = useTheme();
@@ -31,10 +31,11 @@ export function CustomerLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3">
-          <Link to="/" className="font-display text-2xl font-bold tracking-wide text-accent">
-            SYNCORA
+      <header className="sticky top-0 z-30 px-3 pt-3 sm:px-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 rounded-2xl border border-line bg-surface/90 px-4 py-2.5 shadow-[0_10px_30px_-14px_rgba(29,78,216,0.4)] backdrop-blur">
+          <Link to="/" className="flex items-center gap-2 font-display text-2xl font-extrabold tracking-tight text-accent">
+            <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-lg text-on-accent">S</span>
+            Syncora
           </Link>
           <button
             type="button"
@@ -42,7 +43,7 @@ export function CustomerLayout() {
             aria-expanded={menuOpen}
             aria-controls="menu-utama"
             onClick={() => setMenuOpen((current) => !current)}
-            className="rounded border border-line px-3 py-1.5 text-sm text-text hover:border-accent md:hidden"
+            className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-text hover:border-accent md:hidden"
           >
             {menuOpen ? 'Tutup' : 'Menu'}
           </button>
@@ -82,22 +83,19 @@ export function CustomerLayout() {
               </>
             ) : (
               <>
-                <NavLink to="/masuk" className={navClass} onClick={closeMenu}>
-                  Masuk
-                </NavLink>
                 <Link
-                  to="/daftar"
+                  to="/masuk"
                   onClick={closeMenu}
-                  className="rounded bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-strong"
+                  className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-on-accent hover:bg-accent-strong"
                 >
-                  Daftar
+                  Masuk / Daftar
                 </Link>
               </>
             )}
             <button
               type="button"
               onClick={toggleTheme}
-              className="rounded border border-line px-3 py-1.5 text-sm text-text hover:border-accent"
+              className="rounded-full border border-line px-3 py-1.5 text-sm text-text hover:border-accent"
             >
               {theme === 'dark' ? 'Mode terang' : 'Mode gelap'}
             </button>
@@ -114,7 +112,7 @@ export function CustomerLayout() {
           </>
         )}
       </main>
-      <footer className="border-t border-line">
+      <footer className="mt-8 border-t border-line bg-surface/70">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
           <p>{storeName}, toko produk digital.{contact ? ` Bantuan: ${contact}` : null}</p>
           <FooterPages />

@@ -57,14 +57,14 @@ export function HomePage() {
     <>
       <section className="relative overflow-hidden">
         <div className="relative z-10 mx-auto max-w-6xl px-4 pb-48 pt-10 sm:pt-14 md:pb-72 md:pt-20">
-          <p className="font-display text-sm font-bold uppercase tracking-widest text-accent">Many paths, one connection</p>
-          <h1 className="mt-3 max-w-3xl font-display text-4xl font-bold leading-[1.08] sm:text-5xl md:text-6xl lg:text-7xl">
+          <p className="fade-up font-display text-sm font-bold uppercase tracking-widest text-accent">Many paths, one connection</p>
+          <h1 style={{ animationDelay: '80ms' }} className="fade-up mt-3 max-w-3xl font-display text-4xl font-bold leading-[1.08] sm:text-5xl md:text-6xl lg:text-7xl">
             Isi game dan pulsa tanpa ribet
           </h1>
-          <p className="mt-4 max-w-xl text-base text-muted sm:text-lg">
+          <p style={{ animationDelay: '160ms' }} className="fade-up mt-4 max-w-xl text-base text-muted sm:text-lg">
             Top up game, pulsa, dan saldo dompet digital di satu tempat. Bayar dengan QRIS.
           </p>
-          <form onSubmit={handleSearch} role="search" className="mt-8 flex max-w-xl gap-2">
+          <form onSubmit={handleSearch} role="search" style={{ animationDelay: '240ms' }} className="fade-up mt-8 flex max-w-xl gap-2">
             <label htmlFor="home-search" className="sr-only">
               Cari produk
             </label>
@@ -95,6 +95,18 @@ export function HomePage() {
           )}
         </div>
         <ContourBackground />
+        {/* Maskot Sora. Filenya ada di frontend/public/maskot.png. Kalau tidak ada, gambar disembunyikan. */}
+        <div aria-hidden="true" className="pointer-events-none absolute bottom-24 right-6 z-10 hidden lg:block xl:right-16">
+          <div className="absolute inset-x-6 bottom-0 top-10 rounded-full bg-accent/15 blur-3xl" />
+          <img
+            src="/maskot.png"
+            alt=""
+            onError={(event) => {
+              event.currentTarget.style.display = 'none';
+            }}
+            className="float-slow relative h-[360px] w-auto xl:h-[420px]"
+          />
+        </div>
       </section>
 
       <section aria-label="Keunggulan" className="mx-auto -mt-6 max-w-6xl px-4 md:-mt-10">

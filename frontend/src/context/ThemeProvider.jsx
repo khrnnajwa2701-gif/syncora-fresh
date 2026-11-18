@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ThemeContext } from './themeContext.js';
 
-const STORAGE_KEY = 'syncora-theme';
+// Kunci baru: pengunjung lama (yang tersimpan gelap) ikut melihat tampilan terang yang baru. Pilihan mereka tersimpan lagi setelah menekan tombol tema.
+const STORAGE_KEY = 'syncora-theme-v2';
 
 function readSavedTheme() {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark';
+    return localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 }
 
