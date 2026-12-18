@@ -1,19 +1,20 @@
-import { prisma } from '../config/database.js';
+﻿import { prisma } from '../config/database.js';
 import { settings } from '../config/settings.js';
 import { meloReal } from '../integrations/melo.js';
 
 const BATCH_SIZE = 50;
-const PAGE_DELAY_MS = 1200;
+// Batas katalog Melo: 20 request/menit per profil -> 3200ms aman dari HTTP 429.
+const PAGE_DELAY_MS = 3200;
 const MAX_RETRIES = 8;
 
-const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function getPage(cursor) {
   for (let attempt = 0; ; attempt++) {
     try {
       return await meloReal.catalogPage({
         cursor,
-        limit: 500
+        limit: 500,
       });
     } catch (error) {
       const retryable =
@@ -30,23 +31,31 @@ async function getPage(cursor) {
 }
 
 function normalizeItems(items) {
-  return items.filter(item =>
-    typeof item.sku_code === 'string' &&
-    item.sku_code.trim().length > 0 &&
-    item.sku_code.length <= 100 &&
-    typeof item.name === 'string' &&
-    item.name.length > 0 &&
-    Number.isFinite(Number(item.price)) &&
-    Number(item.price) >= 0
-  ).map(item => ({
-    providerSku: item.sku_code,
-    name: item.name.slice(0, 255),
-    typeName: item.type_name ? String(item.type_name).slice(0, 150) : null,
-    serverName: item.server_name ? String(item.server_name).slice(0, 150) : null,
-    price: String(item.price),
-    status: String(item.status ?? 'unknown').slice(0, 30),
-    rawData: item
-  }));
+  const dedup = new Map();
+  for (const item of items) {
+    if (
+      typeof item.sku_code !== 'string' ||
+      item.sku_code.trim().length === 0 ||
+      item.sku_code.length > 100 ||
+      typeof item.name !== 'string' ||
+      item.name.length === 0 ||
+      !Number.isFinite(Number(item.price)) ||
+      Number(item.price) < 0
+    ) {
+      continue;
+    }
+    const providerSku = item.sku_code.trim();
+    dedup.set(providerSku, {
+      providerSku,
+      name: item.name.slice(0, 255),
+      typeName: item.type_name ? String(item.type_name).slice(0, 150) : null,
+      serverName: item.server_name ? String(item.server_name).slice(0, 150) : null,
+      price: String(item.price),
+      status: String(item.status ?? 'unknown').slice(0, 30),
+      rawData: item,
+    });
+  }
+  return Array.from(dedup.values());
 }
 
 async function saveBatch(providerId, items) {
@@ -55,18 +64,18 @@ async function saveBatch(providerId, items) {
     const now = new Date();
 
     await prisma.$transaction(
-      batch.map(item =>
+      batch.map((item) =>
         prisma.providerCatalogItem.upsert({
           where: {
             providerId_providerSku: {
               providerId,
-              providerSku: item.providerSku
-            }
+              providerSku: item.providerSku,
+            },
           },
           create: {
             providerId,
             ...item,
-            syncedAt: now
+            syncedAt: now,
           },
           update: {
             name: item.name,
@@ -75,21 +84,21 @@ async function saveBatch(providerId, items) {
             price: item.price,
             status: item.status,
             rawData: item.rawData,
-            syncedAt: now
-          }
-        })
-      )
+            syncedAt: now,
+          },
+        }),
+      ),
     );
   }
 }
 
-export async function syncMeloCatalog({ onProgress } = {}) {
-  if (settings.melo.mode !== 'sandbox') {
-    throw new Error('Sinkronisasi katalog saat ini hanya diizinkan pada mode sandbox.');
+export async function syncMeloCatalog({ onProgress, force = false } = {}) {
+  if (!['sandbox', 'live'].includes(settings.melo.mode)) {
+    throw new Error('Sinkronisasi katalog hanya diizinkan pada mode sandbox atau live.');
   }
 
   const provider = await prisma.provider.findUnique({
-    where: { code: 'MELO' }
+    where: { code: 'MELO' },
   });
 
   if (!provider || !provider.isActive) {
@@ -97,14 +106,14 @@ export async function syncMeloCatalog({ onProgress } = {}) {
   }
 
   let sync = await prisma.providerCatalogSync.findUnique({
-    where: { providerId: provider.id }
+    where: { providerId: provider.id },
   });
 
-  if (sync?.status === 'RUNNING') {
-    throw new Error('Sinkronisasi berstatus RUNNING. Periksa proses sebelumnya dahulu.');
+  if (sync?.status === 'RUNNING' && !force) {
+    throw new Error('Sinkronisasi berstatus RUNNING. Gunakan force=true jika proses sebelumnya terhenti.');
   }
 
-  if (sync?.status === 'COMPLETED') {
+  if (sync?.status === 'COMPLETED' || (sync?.status === 'RUNNING' && force)) {
     sync = await prisma.providerCatalogSync.update({
       where: { providerId: provider.id },
       data: {
@@ -113,14 +122,14 @@ export async function syncMeloCatalog({ onProgress } = {}) {
         totalItems: 0,
         totalPages: 0,
         lastError: null,
-        completedAt: null
-      }
+        completedAt: null,
+      },
     });
   }
 
   if (!sync) {
     sync = await prisma.providerCatalogSync.create({
-      data: { providerId: provider.id }
+      data: { providerId: provider.id },
     });
   }
 
@@ -133,8 +142,8 @@ export async function syncMeloCatalog({ onProgress } = {}) {
     data: {
       status: 'RUNNING',
       startedAt: new Date(),
-      lastError: null
-    }
+      lastError: null,
+    },
   });
 
   try {
@@ -169,27 +178,25 @@ export async function syncMeloCatalog({ onProgress } = {}) {
           totalItems,
           totalPages,
           status: page.hasMore ? 'RUNNING' : 'COMPLETED',
-          completedAt: page.hasMore ? null : new Date()
-        }
+          completedAt: page.hasMore ? null : new Date(),
+        },
       });
 
       const progress = {
         page: totalPages,
         saved: normalized.length,
         totalItems,
-        hasMore: page.hasMore
+        hasMore: page.hasMore,
       };
 
       onProgress?.(progress);
-      console.log(
-        `Halaman ${totalPages} | Disimpan: ${normalized.length} | Total: ${totalItems}`
-      );
+      console.log(`Halaman ${totalPages} | Disimpan: ${normalized.length} | Total: ${totalItems}`);
 
       if (!page.hasMore) {
         return {
           status: 'COMPLETED',
           totalPages,
-          totalItems
+          totalItems,
         };
       }
 
@@ -203,8 +210,8 @@ export async function syncMeloCatalog({ onProgress } = {}) {
         cursor,
         totalItems,
         totalPages,
-        lastError: String(error.message).slice(0, 500)
-      }
+        lastError: String(error.message).slice(0, 500),
+      },
     });
 
     throw error;

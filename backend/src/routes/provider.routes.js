@@ -1,15 +1,16 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../config/database.js';
 import { settings } from '../config/settings.js';
 import { digiflazz } from '../integrations/digiflazz.js';
 import { melo } from '../integrations/melo.js';
 import { authenticate, requirePermission } from '../middleware/auth.js';
+import { syncMeloCatalog } from '../services/meloCatalogSync.service.js';
 import { AppError } from '../utils/AppError.js';
 import { audit } from '../utils/audit.js';
 import { idParamSchema } from '../validators/category.validator.js';
 
-const DEFAULT_PROVIDER = 'MELO';
+const DEFAULT_PROVIDER = 'DIGIFLAZZ';
 const PRICE_CACHE_MS = 5 * 60 * 1000;
 const priceCaches = new Map();
 
@@ -92,6 +93,51 @@ providerRouter.patch('/products/:id/fulfillment', async (req, res) => {
 
 providerRouter.get('/prices', async (req, res) => {
   const { provider: providerCode } = providerQuerySchema.parse(req.query);
+  const mappings = await prisma.providerProduct.findMany({
+    where: { provider: { code: providerCode } },
+    include: { variant: { include: { product: { select: { name: true } } } } },
+  });
+
+  // Untuk MELO di mode sandbox/live, utamakan katalog lokal hasil sync (mencakup semua 31k+ SKU, tanpa batas 20 halaman).
+  if (providerCode === 'MELO' && settings.melo.mode !== 'mock') {
+    const syncRecord = await prisma.providerCatalogSync.findFirst({
+      where: { provider: { code: 'MELO' }, totalItems: { gt: 0 } },
+    });
+    if (syncRecord) {
+      const skus = mappings.map((m) => m.providerSku);
+      const localItems = skus.length
+        ? await prisma.providerCatalogItem.findMany({
+            where: { provider: { code: 'MELO' }, providerSku: { in: skus } },
+          })
+        : [];
+      const bySku = new Map(
+        localItems.map((item) => [
+          item.providerSku,
+          { price: Number(item.price), available: item.status === 'active' },
+        ]),
+      );
+      return res.json({
+        checkedAt: syncRecord.completedAt ?? syncRecord.updatedAt,
+        source: 'local_catalog',
+        items: mappings.map(({ providerSku, variant }) => {
+          const remote = bySku.get(providerSku);
+          const providerPrice = remote?.price ?? null;
+          return {
+            variantId: variant.id,
+            productName: variant.product.name,
+            variantName: variant.name,
+            sku: providerSku,
+            costPrice: variant.costPrice,
+            sellingPrice: variant.sellingPrice,
+            providerPrice,
+            available: remote?.available ?? false,
+            costBelowProvider: providerPrice !== null && variant.costPrice.lessThan(providerPrice),
+          };
+        }),
+      });
+    }
+  }
+
   let priceCache = priceCaches.get(providerCode);
   if (!priceCache || Date.now() - priceCache.at > PRICE_CACHE_MS) {
     try {
@@ -103,10 +149,6 @@ providerRouter.get('/prices', async (req, res) => {
     }
   }
   const bySku = new Map(priceCache.items.map((item) => [item.sku, item]));
-  const mappings = await prisma.providerProduct.findMany({
-    where: { provider: { code: providerCode } },
-    include: { variant: { include: { product: { select: { name: true } } } } },
-  });
 
   res.json({
     checkedAt: new Date(priceCache.at),
@@ -126,6 +168,80 @@ providerRouter.get('/prices', async (req, res) => {
       };
     }),
   });
+});
+
+const catalogQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.string().trim().max(30).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+providerRouter.get('/catalog/status', async (req, res) => {
+  const provider = await prisma.provider.findUnique({ where: { code: 'MELO' } });
+  if (!provider) return res.json({ provider: 'MELO', sync: null, catalogCount: 0 });
+  const [sync, catalogCount, activeCount] = await Promise.all([
+    prisma.providerCatalogSync.findUnique({ where: { providerId: provider.id } }),
+    prisma.providerCatalogItem.count({ where: { providerId: provider.id } }),
+    prisma.providerCatalogItem.count({ where: { providerId: provider.id, status: 'active' } }),
+  ]);
+  res.json({ provider: 'MELO', mode: settings.melo.mode, sync, catalogCount, activeCount });
+});
+
+providerRouter.get('/catalog/items', async (req, res) => {
+  const { q, status, page, limit } = catalogQuerySchema.parse(req.query);
+  const where = {
+    provider: { code: 'MELO' },
+    ...(status ? { status } : {}),
+    ...(q
+      ? {
+          OR: [
+            { providerSku: { contains: q, mode: 'insensitive' } },
+            { name: { contains: q, mode: 'insensitive' } },
+            { typeName: { contains: q, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+  const [items, total] = await Promise.all([
+    prisma.providerCatalogItem.findMany({
+      where,
+      orderBy: [{ status: 'asc' }, { name: 'asc' }],
+      skip: (page - 1) * limit,
+      take: limit,
+      select: {
+        providerSku: true,
+        name: true,
+        typeName: true,
+        serverName: true,
+        price: true,
+        status: true,
+        syncedAt: true,
+      },
+    }),
+    prisma.providerCatalogItem.count({ where }),
+  ]);
+  res.json({ items, pagination: { page, limit, total } });
+});
+
+providerRouter.post('/catalog/sync', async (req, res) => {
+  if (!['sandbox', 'live'].includes(settings.melo.mode)) {
+    throw new AppError(400, 'Sinkronisasi katalog hanya tersedia pada mode sandbox atau live.');
+  }
+  const force = Boolean(req.body?.force);
+  const provider = await prisma.provider.findUnique({ where: { code: 'MELO' } });
+  if (!provider || !provider.isActive) {
+    throw new AppError(404, 'Provider MELO tidak ditemukan atau tidak aktif.');
+  }
+  const existing = await prisma.providerCatalogSync.findUnique({ where: { providerId: provider.id } });
+  if (existing?.status === 'RUNNING' && !force) {
+    throw new AppError(409, 'Sinkronisasi katalog MELO sedang berjalan.');
+  }
+  await audit(req, 'provider.catalog.sync', 'provider', provider.id, { force });
+  syncMeloCatalog({ force }).catch((error) => {
+    console.error('Gagal sync katalog MELO:', error.message);
+  });
+  res.status(202).json({ status: 'STARTED', provider: 'MELO' });
 });
 
 const logListSchema = z.object({
@@ -185,3 +301,4 @@ providerRouter.get('/logs', async (req, res) => {
     pagination: { page, limit, total },
   });
 });
+

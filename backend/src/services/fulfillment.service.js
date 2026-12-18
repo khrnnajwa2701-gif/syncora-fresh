@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+﻿import { createHmac, timingSafeEqual } from 'node:crypto';
 import { prisma } from '../config/database.js';
 import { settings } from '../config/settings.js';
 import { digiflazz } from '../integrations/digiflazz.js';
@@ -8,7 +8,7 @@ import { createNotification } from './notification.service.js';
 import { orderEvents } from './orderEvents.js';
 import { refundOrder } from './wallet.service.js';
 
-const DEFAULT_PROVIDER = 'MELO';
+const DEFAULT_PROVIDER = 'DIGIFLAZZ';
 const RECHECK_AFTER_MS = 30 * 1000;
 const STUCK_AFTER_MS = 24 * 60 * 60 * 1000;
 const SYSTEM_RC = new Set(['40', '41', '42', '43', '44', '45', '47', '49', '61', '67', '69', '80', '81', '82', '88', MELO_REJECTED]);
@@ -341,5 +341,6 @@ export async function resolveManualItem(req, orderId, itemId, { status, serialNu
 orderEvents.on('paid', (orderId) => {
   fulfillOrder(orderId).catch((error) => console.error('Gagal memproses pengiriman:', error.message));
 });
+
 
 

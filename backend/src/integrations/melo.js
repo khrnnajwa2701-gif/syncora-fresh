@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+﻿import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { settings } from '../config/settings.js';
 
@@ -184,7 +184,7 @@ const real = {
       if (!body.meta?.pagination?.has_more || !cursor) return items;
       if (pageDelayMs > 0) await sleep(pageDelayMs);
     }
-    return items;
+    throw new Error('Daftar harga Melo terlalu panjang');
   },
 
   async priceList() {
@@ -255,3 +255,4 @@ export const meloMock = {
 export const meloReal = real;
 
 export const melo = settings.melo.mode === 'mock' ? mock : real;
+
