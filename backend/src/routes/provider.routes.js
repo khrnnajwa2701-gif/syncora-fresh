@@ -9,7 +9,7 @@ import { AppError } from '../utils/AppError.js';
 import { audit } from '../utils/audit.js';
 import { idParamSchema } from '../validators/category.validator.js';
 
-const DEFAULT_PROVIDER = 'DIGIFLAZZ';
+const DEFAULT_PROVIDER = 'MELO';
 const PRICE_CACHE_MS = 5 * 60 * 1000;
 const priceCaches = new Map();
 

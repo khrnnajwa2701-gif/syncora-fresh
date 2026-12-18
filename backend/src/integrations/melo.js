@@ -129,6 +129,26 @@ const real = {
   // Bawaan semuanya mati, jadi perilaku untuk pemakaian lain tidak berubah.
   // Yang diulang (maksimal maxRetries kali per halaman): batas laju 429, koneksi putus,
   // dan isi yang tidak terbaca. Semuanya permintaan baca, jadi aman diulang.
+  async catalogPage({ cursor = null, limit = 500 } = {}) {
+    const query = new URLSearchParams({ limit: String(limit) });
+    if (cursor) query.set('cursor', cursor);
+
+    const { status, body, retryAfter } =
+      await request('GET', `/pricelists?${query}`);
+
+    if (status !== 200 || !body?.success || !Array.isArray(body.data)) {
+      throw new Error(`Katalog Melo gagal (HTTP ${status})`);
+    }
+
+    const pagination = body.meta?.pagination ?? {};
+
+    return {
+      items: body.data,
+      nextCursor: pagination.next_cursor ?? null,
+      hasMore: Boolean(pagination.has_more),
+      retryAfter
+    };
+  },
   async catalog({ maxPages = MAX_PRICE_PAGES, pageDelayMs = 0, retryWaitMs = 0, maxRetries = 0, onProgress, onRetry } = {}) {
     const items = [];
     let cursor = null;
@@ -164,7 +184,7 @@ const real = {
       if (!body.meta?.pagination?.has_more || !cursor) return items;
       if (pageDelayMs > 0) await sleep(pageDelayMs);
     }
-    throw new Error('Daftar harga Melo terlalu panjang');
+    return items;
   },
 
   async priceList() {

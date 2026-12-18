@@ -8,7 +8,7 @@ import { createNotification } from './notification.service.js';
 import { orderEvents } from './orderEvents.js';
 import { refundOrder } from './wallet.service.js';
 
-const DEFAULT_PROVIDER = 'DIGIFLAZZ';
+const DEFAULT_PROVIDER = 'MELO';
 const RECHECK_AFTER_MS = 30 * 1000;
 const STUCK_AFTER_MS = 24 * 60 * 60 * 1000;
 const SYSTEM_RC = new Set(['40', '41', '42', '43', '44', '45', '47', '49', '61', '67', '69', '80', '81', '82', '88', MELO_REJECTED]);

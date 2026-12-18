@@ -159,7 +159,9 @@ model Provider {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
-  products ProviderProduct[]
+  products     ProviderProduct[]
+  catalogItems ProviderCatalogItem[]
+  catalogSync  ProviderCatalogSync?
 
   @@map("providers")
 }
@@ -180,6 +182,45 @@ model ProviderProduct {
   @@unique([providerId, variantId])
   @@index([variantId])
   @@map("provider_products")
+}
+
+model ProviderCatalogItem {
+  id          String   @id @default(uuid()) @db.Uuid
+  providerId  String   @map("provider_id") @db.Uuid
+  providerSku String   @map("provider_sku") @db.VarChar(100)
+  name        String   @db.VarChar(255)
+  typeName    String?  @map("type_name") @db.VarChar(150)
+  serverName  String?  @map("server_name") @db.VarChar(150)
+  price       Decimal  @db.Decimal(14, 2)
+  status      String   @db.VarChar(30)
+  rawData     Json     @map("raw_data")
+  syncedAt    DateTime @default(now()) @map("synced_at") @db.Timestamptz
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@unique([providerId, providerSku])
+  @@index([providerId, status])
+  @@index([providerId, name])
+  @@map("provider_catalog_items")
+}
+
+model ProviderCatalogSync {
+  id          String    @id @default(uuid()) @db.Uuid
+  providerId  String    @unique @map("provider_id") @db.Uuid
+  status      String    @default("IDLE") @db.VarChar(30)
+  cursor      String?   @db.Text
+  totalItems  Int       @default(0) @map("total_items")
+  totalPages  Int       @default(0) @map("total_pages")
+  lastError   String?   @map("last_error")
+  startedAt   DateTime? @map("started_at") @db.Timestamptz
+  completedAt DateTime? @map("completed_at") @db.Timestamptz
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz
+
+  provider Provider @relation(fields: [providerId], references: [id], onDelete: Restrict)
+
+  @@map("provider_catalog_syncs")
 }
 
 enum PaymentMethod {
